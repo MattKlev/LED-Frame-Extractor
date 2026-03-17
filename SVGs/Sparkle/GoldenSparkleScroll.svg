@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 60" width="600" height="60" style="background:#000">
+  <!-- LED count is set by the width attribute. The tool rescales automatically on load. -->
+  <!--
+    GoldenSparkleScroll: a slow-scrolling deep-gold base layer with brighter
+    golden sparkle peaks flickering on top at different rates.
+    The base scrolls left at 6s; individual sparks pulse independently.
+    Result: shimmering gold like candlelight or a glittery surface.
+  -->
+  <defs>
+    <linearGradient id="gold-base" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#3a1a00"/>
+      <stop offset="20%"  stop-color="#aa5500"/>
+      <stop offset="35%"  stop-color="#cc8800"/>
+      <stop offset="50%"  stop-color="#ffcc00"/>
+      <stop offset="65%"  stop-color="#cc8800"/>
+      <stop offset="80%"  stop-color="#aa5500"/>
+      <stop offset="100%" stop-color="#3a1a00"/>
+    </linearGradient>
+    <linearGradient id="gold-spark" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="40%" stop-color="#000" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#ffffaa" stop-opacity="1"/>
+      <stop offset="60%" stop-color="#000" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="clip">
+      <rect x="0" y="0" width="600" height="60"/>
+    </clipPath>
+  </defs>
+
+  <rect x="0" y="0" width="600" height="60" fill="#0a0500"/>
+
+  <!-- Scrolling gold base -->
+  <g clip-path="url(#clip)">
+    <g>
+      <animateTransform attributeName="transform" type="translate"
+        from="0 0" to="-600 0"
+        dur="6s" repeatCount="indefinite"/>
+      <rect x="0"   y="0" width="600" height="60" fill="url(#gold-base)" opacity="0.7"/>
+      <rect x="600" y="0" width="600" height="60" fill="url(#gold-base)" opacity="0.7"/>
+    </g>
+  </g>
+
+  <!-- Sparkles layer — fixed positions, independent flicker rates -->
+  <rect x="30"  y="0" width="60" height="60" fill="url(#gold-spark)">
+    <animate attributeName="opacity" values="0;0.9;0;0.3;0" dur="1.2s" begin="0s"    repeatCount="indefinite" calcMode="spline" keySplines="0 0 1 1;0.3 0 0.7 1;0 0 1 1;0.3 0 0.7 1"/>
+  </rect>
+  <rect x="150" y="0" width="60" height="60" fill="url(#gold-spark)">
+    <animate attributeName="opacity" values="0;0.8;0;0.6;0" dur="0.8s" begin="-0.4s" repeatCount="indefinite" calcMode="spline" keySplines="0 0 1 1;0.3 0 0.7 1;0 0 1 1;0.3 0 0.7 1"/>
+  </rect>
+  <rect x="270" y="0" width="60" height="60" fill="url(#gold-spark)">
+    <animate attributeName="opacity" values="0;1;0;0.4;0" dur="1.5s" begin="-0.9s"  repeatCount="indefinite" calcMode="spline" keySplines="0 0 1 1;0.3 0 0.7 1;0 0 1 1;0.3 0 0.7 1"/>
+  </rect>
+  <rect x="390" y="0" width="60" height="60" fill="url(#gold-spark)">
+    <animate attributeName="opacity" values="0;0.7;0;0.9;0" dur="1.0s" begin="-0.2s" repeatCount="indefinite" calcMode="spline" keySplines="0 0 1 1;0.3 0 0.7 1;0 0 1 1;0.3 0 0.7 1"/>
+  </rect>
+  <rect x="510" y="0" width="60" height="60" fill="url(#gold-spark)">
+    <animate attributeName="opacity" values="0;0.6;0;1;0" dur="1.3s" begin="-1.1s"   repeatCount="indefinite" calcMode="spline" keySplines="0 0 1 1;0.3 0 0.7 1;0 0 1 1;0.3 0 0.7 1"/>
+  </rect>
+</svg>

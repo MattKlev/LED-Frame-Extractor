@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 60" width="600" height="60" style="background:#000">
+  <!-- LED count is set by the width attribute. The tool rescales automatically on load. -->
+  <!--
+    GlowingOrangeScroll: the glowing orange effect scrolls continuously and wraps
+    so there is never a black gap. Two copies of the gradient rect sit side-by-side
+    (x=0 and x=600), both translating left by 600px over the scroll period. When
+    the first copy exits the left edge the second copy seamlessly fills the view.
+    A brightness pulse animates opacity on a clipPath-contained group so the
+    glow breathes as it scrolls.
+  -->
+  <defs>
+    <!-- Tileable gradient: opaque orange at both edges so the wrap seam is invisible.
+         Pattern: deep-orange → bright-orange → white-core → bright-orange → deep-orange -->
+    <linearGradient id="go-grad" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#ff4400" stop-opacity="1"/>
+      <stop offset="20%"  stop-color="#ff7700" stop-opacity="1"/>
+      <stop offset="50%"  stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="80%"  stop-color="#ff7700" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#ff4400" stop-opacity="1"/>
+    </linearGradient>
+
+    <!-- Clip to the visible 600×60 viewport so translated rects don't show outside -->
+    <clipPath id="viewport-clip">
+      <rect x="0" y="0" width="600" height="60"/>
+    </clipPath>
+  </defs>
+
+  <!-- Black background -->
+  <rect x="0" y="0" width="600" height="60" fill="#000"/>
+
+  <!-- Scrolling + pulsing group, clipped to viewport -->
+  <g clip-path="url(#viewport-clip)">
+    <!-- Brightness pulse: the whole group fades in/out like the original glowing orange -->
+    <g>
+      <animate attributeName="opacity"
+        values="0.25; 1; 0.25"
+        dur="2s"
+        repeatCount="indefinite"
+        calcMode="spline"
+        keySplines="0.4 0 0.6 1; 0.4 0 0.6 1"/>
+
+      <!-- Scrolling tile: two 600px-wide copies side by side.
+           Translate from 0 → -600 over 3s so copy-2 (starting at x=600) fills the gap.
+           At t=3s the transform resets to 0 and the loop is seamless. -->
+      <g>
+        <animateTransform attributeName="transform" type="translate"
+          from="0 0" to="-600 0"
+          dur="3s" repeatCount="indefinite"/>
+
+        <!-- Copy 1: occupies x=0..600 at scroll offset 0 -->
+        <rect x="0" y="0" width="600" height="60" fill="url(#go-grad)"/>
+        <!-- Copy 2: occupies x=600..1200 — enters from right as copy 1 exits left -->
+        <rect x="599" y="0" width="600" height="60" fill="url(#go-grad)"/>
+      </g>
+    </g>
+  </g>
+
+</svg>

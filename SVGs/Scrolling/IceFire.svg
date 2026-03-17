@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 60" width="600" height="60" style="background:#000">
+  <!-- LED count is set by the width attribute. The tool rescales automatically on load. -->
+  <!--
+    IceFire: strip split into two halves that scroll in opposite directions.
+    Left half: cool ice blues scroll right.
+    Right half: warm fire oranges/reds scroll left.
+    They meet in the center creating a collision zone.
+    Uses clipPath to constrain each half to its region.
+    Periods: ice 1.5s, fire 1.2s for async drift.
+  -->
+  <defs>
+    <linearGradient id="ice-grad" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#001133"/>
+      <stop offset="25%"  stop-color="#0055cc"/>
+      <stop offset="50%"  stop-color="#88ddff"/>
+      <stop offset="75%"  stop-color="#0055cc"/>
+      <stop offset="100%" stop-color="#001133"/>
+    </linearGradient>
+    <linearGradient id="fire-grad" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#330800"/>
+      <stop offset="25%"  stop-color="#cc3300"/>
+      <stop offset="50%"  stop-color="#ffaa00"/>
+      <stop offset="75%"  stop-color="#cc3300"/>
+      <stop offset="100%" stop-color="#330800"/>
+    </linearGradient>
+    <!-- Left half clip (0 to 300) -->
+    <clipPath id="clip-left">
+      <rect x="0" y="0" width="300" height="60"/>
+    </clipPath>
+    <!-- Right half clip (300 to 600) -->
+    <clipPath id="clip-right">
+      <rect x="300" y="0" width="300" height="60"/>
+    </clipPath>
+  </defs>
+
+  <rect x="0" y="0" width="600" height="60" fill="#000"/>
+
+  <!-- Ice: left half, scrolls right -->
+  <g clip-path="url(#clip-left)">
+    <g>
+      <animateTransform attributeName="transform" type="translate"
+        from="0 0" to="600 0"
+        dur="1.5s" repeatCount="indefinite"/>
+      <rect x="-600" y="0" width="600" height="60" fill="url(#ice-grad)"/>
+      <rect x="0"    y="0" width="600" height="60" fill="url(#ice-grad)"/>
+    </g>
+  </g>
+
+  <!-- Fire: right half, scrolls left -->
+  <g clip-path="url(#clip-right)">
+    <g>
+      <animateTransform attributeName="transform" type="translate"
+        from="0 0" to="-600 0"
+        dur="1.2s" repeatCount="indefinite"/>
+      <rect x="0"   y="0" width="600" height="60" fill="url(#fire-grad)"/>
+      <rect x="600" y="0" width="600" height="60" fill="url(#fire-grad)"/>
+    </g>
+  </g>
+</svg>

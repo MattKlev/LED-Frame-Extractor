@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 60" width="600" height="60" style="background:#000">
+  <!-- LED count is set by the width attribute. The tool rescales automatically on load. -->
+  <!--
+    RainbowScroll: full-spectrum rainbow tiles seamlessly as it scrolls left to right.
+    Two 600px copies sit side-by-side inside a group that translates left by 600px
+    per cycle. When copy 1 exits the left edge, copy 2 fills the view — no seam.
+    The gradient starts and ends at the same hue (red) so the tile edge is invisible.
+  -->
+  <defs>
+    <!-- Tileable rainbow: red at both edges so the wrap seam is invisible -->
+    <linearGradient id="rainbow-grad" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#ff0000"/>
+      <stop offset="17%"  stop-color="#ff8800"/>
+      <stop offset="33%"  stop-color="#ffff00"/>
+      <stop offset="50%"  stop-color="#00ff00"/>
+      <stop offset="67%"  stop-color="#0088ff"/>
+      <stop offset="83%"  stop-color="#8800ff"/>
+      <stop offset="100%" stop-color="#ff0000"/>
+    </linearGradient>
+
+    <!-- Clip to the visible 600×60 viewport so translated rects don't show outside -->
+    <clipPath id="viewport-clip">
+      <rect x="0" y="0" width="600" height="60"/>
+    </clipPath>
+  </defs>
+
+  <!-- Black background -->
+  <rect x="0" y="0" width="600" height="60" fill="#000"/>
+
+  <!-- Scrolling group clipped to viewport -->
+  <g clip-path="url(#viewport-clip)">
+    <g>
+      <animateTransform attributeName="transform" type="translate"
+        from="0 0" to="-600 0"
+        dur="4s" repeatCount="indefinite"/>
+
+      <!-- Copy 1: x=0..600 -->
+      <rect x="0"   y="0" width="600" height="60" fill="url(#rainbow-grad)"/>
+      <!-- Copy 2: x=600..1200 — enters from right as copy 1 exits left -->
+      <rect x="599" y="0" width="600" height="60" fill="url(#rainbow-grad)"/>
+    </g>
+  </g>
+
+</svg>

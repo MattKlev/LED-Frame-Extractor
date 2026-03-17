@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 60" width="600" height="60" style="background:#000">
+  <defs>
+    <linearGradient id="streak" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#000080" stop-opacity="0"/>
+      <stop offset="30%"  stop-color="#0044ff" stop-opacity="0.6"/>
+      <stop offset="50%"  stop-color="#00aaff" stop-opacity="1"/>
+      <stop offset="70%"  stop-color="#0044ff" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#000080" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="100%" height="100%" fill="#050510"/>
+
+  <!-- Streak is 80% of 600 = 480px wide; starts just off left, ends just off right -->
+  <rect x="-480" y="0" width="80%" height="100%" fill="url(#streak)">
+    <animateTransform attributeName="transform" type="translate"
+      from="0 0" to="1080 0" dur="3s" repeatCount="indefinite"/>
+  </rect>
+
+</svg>

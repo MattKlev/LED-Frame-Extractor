@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 60" width="600" height="60" style="background:#000">
+  <!-- LED count is set by the width attribute. The tool rescales automatically on load. -->
+  <!--
+    PurplePing: a narrow purple/magenta ping that bounces left→right→left using two
+    overlapping layers — one going each direction at different speeds.
+    The narrow widths (10% each) make them feel like distinct pulses weaving past each other.
+    Periods: 1.8s (right), 2.4s (left).
+  -->
+  <defs>
+    <linearGradient id="ping-a" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#330033" stop-opacity="0"/>
+      <stop offset="35%"  stop-color="#cc00ff" stop-opacity="0.5"/>
+      <stop offset="50%"  stop-color="#ff88ff" stop-opacity="1"/>
+      <stop offset="65%"  stop-color="#cc00ff" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#330033" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ping-b" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#330033" stop-opacity="0"/>
+      <stop offset="35%"  stop-color="#8800cc" stop-opacity="0.5"/>
+      <stop offset="50%"  stop-color="#cc55ff" stop-opacity="1"/>
+      <stop offset="65%"  stop-color="#8800cc" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#330033" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="clip">
+      <rect x="0" y="0" width="600" height="60"/>
+    </clipPath>
+  </defs>
+
+  <rect x="0" y="0" width="600" height="60" fill="#000"/>
+
+  <!-- Ping A: scrolls right -->
+  <g clip-path="url(#clip)">
+    <rect x="-60" y="0" width="10%" height="60" fill="url(#ping-a)">
+      <animateTransform attributeName="transform" type="translate"
+        from="0 0" to="660 0"
+        dur="1.8s" repeatCount="indefinite"/>
+    </rect>
+  </g>
+
+  <!-- Ping B: scrolls left -->
+  <g clip-path="url(#clip)">
+    <rect x="600" y="0" width="10%" height="60" fill="url(#ping-b)">
+      <animateTransform attributeName="transform" type="translate"
+        from="0 0" to="-660 0"
+        dur="2.4s" repeatCount="indefinite"/>
+    </rect>
+  </g>
+</svg>

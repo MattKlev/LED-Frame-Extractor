@@ -1,0 +1,2277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LED Frame Extractor</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600&family=Barlow+Condensed:wght@300;400;600&display=swap');
+
+  :root {
+    --bg:       #080a0e;
+    --surface:  #0f1117;
+    --panel:    #141720;
+    --border:   #1c2133;
+    --border2:  #2a3050;
+    --accent:   #00c8ff;
+    --accent2:  #ff6600;
+    --green:    #00e87a;
+    --red:      #ff3355;
+    --text:     #bcc5d8;
+    --dim:      #505878;
+    --mono:     'JetBrains Mono', monospace;
+    --display:  'Barlow Condensed', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  h1 {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 22px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #fff;
+    margin-bottom: 2px;
+  }
+
+  .header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 14px;
+  }
+
+  .subtitle {
+    font-size: 11px;
+    color: var(--dim);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 7px 12px;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--dim);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .panel-body { padding: 12px; }
+
+  /* Preset buttons */
+  .preset-list { display: flex; flex-direction: column; gap: 4px; }
+
+  .preset-btn {
+    width: 100%;
+    padding: 8px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 11px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .preset-btn:hover { border-color: var(--border2); color: #fff; }
+  .preset-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(0,200,255,0.05); }
+
+  .preset-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .custom-area {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  textarea {
+    width: 100%;
+    height: 100px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 8px;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  textarea:focus { border-color: var(--border2); }
+
+  /* Controls */
+  .controls { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+
+  .control-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  label {
+    font-size: 10px;
+    color: var(--dim);
+    width: 72px;
+    flex-shrink: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  input[type=range] {
+    flex: 1;
+    accent-color: var(--accent);
+  }
+
+  .val {
+    font-size: 11px;
+    color: var(--accent);
+    width: 44px;
+    text-align: right;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 1px 3px;
+    flex-shrink: 0;
+  }
+  .val:focus { border-color: var(--border2); outline: none; }
+
+  select {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 6px;
+    outline: none;
+  }
+
+  /* Buttons */
+  .btn {
+    padding: 7px 14px;
+    border: 1px solid;
+    border-radius: 3px;
+    font-family: var(--mono);
+    font-size: 11px;
+    cursor: pointer;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    transition: all 0.12s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-dim {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--dim);
+  }
+  .btn-dim:hover { border-color: var(--border2); color: var(--text); }
+
+  .btn-primary {
+    background: rgba(0,200,255,0.1);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .btn-primary:hover { background: rgba(0,200,255,0.2); }
+  .btn-primary:disabled { opacity: 0.4; cursor: default; }
+
+  .btn-danger {
+    background: rgba(255,51,85,0.1);
+    border-color: var(--red);
+    color: var(--red);
+  }
+
+  .btn-danger:hover { background: rgba(255,51,85,0.2); }
+
+  .btn-success {
+    background: rgba(0,232,122,0.1);
+    border-color: var(--green);
+    color: var(--green);
+  }
+
+  .btn-success:hover { background: rgba(0,232,122,0.2); }
+  .btn-success:disabled { opacity: 0.4; cursor: default; }
+
+  .btn-orange {
+    background: rgba(255,102,0,0.1);
+    border-color: var(--accent2);
+    color: var(--accent2);
+  }
+
+  .btn-orange:hover { background: rgba(255,102,0,0.2); }
+
+  /* Right column */
+  .right-col { display: flex; flex-direction: column; gap: 14px; }
+
+  /* SVG preview — no background on the container so it never shows dead black
+     space alongside the image. The SVG renders its own background. */
+  .svg-preview {
+    width: 100%;
+    border-radius: 3px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+  }
+
+  .svg-preview img {
+    /* width:100% stretches wide/landscape SVGs (e.g. 600×60) to fill the panel.
+       height:auto preserves the natural aspect ratio.
+       max-height:120px prevents tall/portrait SVGs (e.g. 12×60 OrangeStreak)
+       from blowing up vertically — they'll be constrained by height instead. */
+    width: 100%;
+    height: auto;
+    max-height: 120px;
+    min-width: 4px;
+    display: block;
+  }
+
+  /* Extracted strip */
+  .strip-container {
+    position: relative;
+  }
+
+  .strip-canvas-wrapper {
+    background: #000;
+    border-radius: 3px;
+    overflow: hidden;
+    height: 40px;
+    display: flex;
+    align-items: stretch;
+  }
+
+  #stripDisplay {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+  }
+
+  /* Stats row */
+  .stats {
+    display: flex;
+    gap: 20px;
+    padding: 8px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+  }
+
+  .stat { display: flex; flex-direction: column; gap: 2px; }
+  .stat-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--dim); }
+  .stat-val { font-size: 14px; color: #fff; }
+  .stat-val.accent { color: var(--accent); }
+  .stat-val.green { color: var(--green); }
+  .stat-val.orange { color: var(--accent2); }
+
+  /* Tabs */
+  .tabs { display: flex; border-bottom: 1px solid var(--border); }
+
+  .tab {
+    padding: 8px 14px;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--dim);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.12s;
+  }
+
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .tab-content { display: none; padding: 12px; }
+  .tab-content.active { display: block; }
+
+  /* Pixel grid */
+  .pixel-scroll {
+    padding-bottom: 4px;
+  }
+
+  #pixelTable {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+
+  .pixel-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .pixel-swatch {
+    width: 16px;
+    height: 16px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .pixel-idx {
+    font-size: 8px;
+    color: var(--dim);
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    height: 24px;
+  }
+
+  /* Progress bar */
+  .progress-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    margin: 8px 0;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.1s;
+    width: 0%;
+  }
+
+  /* Status indicator */
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--dim);
+    display: inline-block;
+  }
+
+  .status-dot.live { background: var(--green); box-shadow: 0 0 6px var(--green); animation: pulse 1.2s infinite; }
+  .status-dot.capturing { background: var(--accent2); box-shadow: 0 0 6px var(--accent2); animation: pulse 0.6s infinite; }
+  .status-dot.done { background: var(--accent); }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .frame-counter {
+    font-size: 11px;
+    color: var(--dim);
+  }
+
+  .frame-counter span { color: var(--accent2); }
+
+  .hint {
+    font-size: 10px;
+    color: var(--dim);
+    line-height: 1.6;
+    padding: 8px 10px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+  }
+
+  /* Color processing */
+  .curve-canvas {
+    width: 100%;
+    height: 80px;
+    display: block;
+    border-radius: 3px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    margin-bottom: 10px;
+  }
+
+  .cp-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .cp-label {
+    font-size: 10px;
+    color: var(--dim);
+    width: 90px;
+    flex-shrink: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .cp-val {
+    font-size: 11px;
+    color: var(--accent);
+    width: 40px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .cp-val.orange { color: var(--accent2); }
+  .cp-val.green  { color: var(--green); }
+
+  .section-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 8px 0;
+  }
+
+  /* ── Layer mode toggle ───────────────────────────────────────────────── */
+  .mode-toggle {
+    display: flex;
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .mode-btn {
+    flex: 1;
+    padding: 7px 10px;
+    background: var(--surface);
+    border: none;
+    border-right: 1px solid var(--border);
+    color: var(--dim);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+
+  .mode-btn:last-child { border-right: none; }
+  .mode-btn:hover { color: var(--text); }
+  .mode-btn.active { background: rgba(0,200,255,0.08); color: var(--accent); }
+
+  /* ── Layer compositor panel ──────────────────────────────────────────── */
+  .layer-strip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    margin-bottom: 6px;
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+
+  .layer-strip.active { border-color: var(--border2); }
+
+  .layer-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    background: rgba(255,255,255,0.02);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .layer-num {
+    font-size: 10px;
+    color: var(--accent);
+    font-weight: 600;
+    width: 16px;
+    flex-shrink: 0;
+  }
+
+  .layer-name {
+    flex: 1;
+    font-size: 11px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .btn-layer-remove {
+    background: none;
+    border: none;
+    color: var(--dim);
+    font-size: 14px;
+    cursor: pointer;
+    padding: 0 2px;
+    line-height: 1;
+    transition: color 0.1s;
+  }
+
+  .btn-layer-remove:hover { color: var(--red); }
+
+  .layer-body { padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .layer-body .cp-label { width: 50px; }
+  .layer-body .val { width: 44px; }
+
+  .layer-enable-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    cursor: pointer; flex-shrink: 0;
+    transition: background 0.12s, box-shadow 0.12s;
+  }
+  .layer-move-btn {
+    background: none; border: 1px solid var(--border); color: var(--dim);
+    width: 20px; height: 20px; font-size: 11px; cursor: pointer; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: color 0.1s, border-color 0.1s;
+  }
+  .layer-move-btn:hover:not(:disabled) { color: var(--text); border-color: var(--border2); }
+  .layer-move-btn:disabled { opacity: 0.25; cursor: default; }
+  .layer-edit-btn {
+    background: none; border: 1px solid var(--border); color: var(--dim);
+    width: 20px; height: 20px; font-size: 11px; cursor: pointer; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: color 0.1s, border-color 0.1s;
+  }
+  .layer-edit-btn:hover { color: var(--accent); border-color: var(--accent); }
+  /* Edit SVG modal */
+  #layerEditModal {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.84); z-index: 300;
+    align-items: center; justify-content: center;
+  }
+  #layerEditModal.open { display: flex; }
+  .modal-box {
+    background: #09091a; border: 1px solid var(--border2);
+    width: min(680px, 95vw); max-height: 88vh;
+    display: flex; flex-direction: column;
+  }
+  .modal-header {
+    padding: 11px 14px; border-bottom: 1px solid var(--border);
+    font-size: 10px; color: var(--accent); letter-spacing: 0.2em;
+  }
+  .modal-preset-bar {
+    padding: 8px 14px; border-bottom: 1px solid var(--border);
+    display: flex; gap: 5px; flex-wrap: wrap; align-items: center;
+  }
+  .modal-preset-btn {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--dim); font-size: 9px; padding: 2px 8px;
+    letter-spacing: 0.07em; cursor: pointer; font-family: var(--mono);
+    transition: border-color 0.1s, color 0.1s;
+  }
+  .modal-preset-btn:hover, .modal-preset-btn.active {
+    border-color: var(--accent); color: var(--accent);
+    background: rgba(0,200,255,0.06);
+  }
+  .modal-textarea {
+    flex: 1; min-height: 280px; resize: vertical;
+    background: #06060e; border: none; outline: none;
+    color: #8888c0; font-family: var(--mono); font-size: 11px;
+    line-height: 1.65; padding: 14px;
+  }
+  .modal-footer {
+    padding: 9px 14px; border-top: 1px solid var(--border);
+    display: flex; justify-content: flex-end; gap: 6px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>LED Frame Extractor</h1>
+  <span class="subtitle">SVG Animation &rarr; Pixel Data &rarr; TwinCAT</span>
+</div>
+
+<div class="layout">
+
+  <!-- Left: controls -->
+  <div style="display:flex;flex-direction:column;gap:14px;">
+
+    <!-- Layer mode toggle -->
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="modeBtnSingle" onclick="setLayerMode(false)">Single Layer</button>
+      <button class="mode-btn" id="modeBtnMulti" onclick="setLayerMode(true)">Multi Layer</button>
+    </div>
+
+    <!-- Layer compositor panel (hidden in single-layer mode) -->
+    <div class="panel" id="layerPanel" style="display:none">
+      <div class="panel-header">
+        <span>Layer Compositor</span>
+        <button class="btn btn-primary" style="padding:3px 8px;font-size:10px;" onclick="addLayer()">+ Add Layer</button>
+      </div>
+      <div class="panel-body">
+        <div id="layerList"></div>
+        <div class="hint" style="margin-top:6px;">
+          Layers blended bottom-to-top. Opacity weights each layer's alpha channel.
+          Speed scales animation duration.
+        </div>
+      </div>
+    </div>
+
+    <!-- Presets -->
+    <div class="panel" id="singleLayerPresetPanel">
+      <div class="panel-header" id="singleLayerPresetHeader">
+        <span>Animation Preset</span>
+        <span class="status-dot" id="statusDot"></span>
+      </div>
+      <div class="panel-body">
+        <div class="preset-list" id="singleLayerPresetList">
+          <button class="preset-btn active" onclick="loadPreset('blueStreak')" id="btn-blueStreak">
+            <div class="preset-dot" style="background:linear-gradient(90deg,#0044ff,#00aaff)"></div>
+            Blue Streak
+          </button>
+          <button class="preset-btn" onclick="loadPreset('blueRedStreak')" id="btn-blueRedStreak">
+            <div class="preset-dot" style="background:linear-gradient(90deg,#0044ff,#ff2200)"></div>
+            Blue + Red Streak
+          </button>
+          <button class="preset-btn" onclick="loadPreset('orangeStreak')" id="btn-orangeStreak">
+            <div class="preset-dot" style="background:linear-gradient(90deg,#ff4400,#ffffff,#ff4400)"></div>
+            Orange Streak
+          </button>
+          <button class="preset-btn" onclick="loadPreset('glowingOrange')" id="btn-glowingOrange">
+            <div class="preset-dot" style="background:linear-gradient(90deg,#ff6600,#ffffff)"></div>
+            Glowing Orange
+          </button>
+          <button class="preset-btn" onclick="loadPreset('glowingOrangeScroll')" id="btn-glowingOrangeScroll">
+            <div class="preset-dot" style="background:linear-gradient(90deg,#ff4400,#ffffff,#ff4400)"></div>
+            Glowing Orange Scroll
+          </button>
+        </div>
+        <div class="custom-area" id="singleLayerCustomArea">
+          <div style="font-size:10px;color:var(--dim);margin-bottom:5px;text-transform:uppercase;letter-spacing:0.08em;">Custom SVG</div>
+          <textarea id="customSvg" placeholder="Paste SVG content here..."></textarea>
+          <button class="btn btn-orange" style="margin-top:6px;width:100%;justify-content:center;" onclick="loadCustom()">Load Custom SVG</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Capture settings -->
+    <div class="panel">
+      <div class="panel-header">Capture Settings</div>
+      <div class="panel-body">
+        <div class="controls">
+          <div class="control-row">
+            <label>Target FPS</label>
+            <input type="range" id="fpsSlider" min="5" max="60" value="30" oninput="document.getElementById('fpsVal').value=this.value">
+            <input type="number" class="val" id="fpsVal" value="30" min="5" max="60" step="1" oninput="document.getElementById('fpsSlider').value=this.value">
+          </div>
+          <div class="control-row">
+            <label>Duration (s)</label>
+            <input type="range" id="durSlider" min="1" max="10" value="3" step="0.01" oninput="document.getElementById('durVal').value=this.value">
+            <input type="number" class="val" id="durVal" value="3" min="0.01" step="0.01" style="width:4.5em" oninput="var s=document.getElementById('durSlider');if(this.value>parseFloat(s.max))s.max=this.value;s.value=this.value">
+          </div>
+          <div class="control-row">
+            <label>RGBW Mode</label>
+            <select id="rgbwMode" oninput="document.getElementById('whiteExtractControls').style.display=this.value==='extract'?'':'none'">
+              <option value="rgb">RGB only (W=0)</option>
+              <option value="extract">White extraction</option>
+            </select>
+          </div>
+          <div class="control-row">
+            <label>Rescale to</label>
+            <input type="number" id="rescaleTarget" min="1" max="2048" value="60"
+              oninput="onRescaleChange()"
+              style="width:54px;background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:11px;padding:2px 5px;border-radius:3px;">
+            <span style="font-size:10px;color:var(--dim);white-space:nowrap;">LEDs (blank = keep)</span>
+          </div>
+        </div>
+
+        <div style="height:1px;background:var(--border);margin:10px 0;"></div>
+        <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;">Brightness</div>
+        <div class="controls">
+          <div class="control-row">
+            <label>Master</label>
+            <input type="range" id="masterBright" min="0" max="200" value="100" oninput="document.getElementById('masterBrightVal').value=this.value;onBrightnessChange()">
+            <input type="number" class="val" id="masterBrightVal" value="100" min="0" max="200" step="1" oninput="document.getElementById('masterBright').value=this.value;onBrightnessChange()">
+          </div>
+        </div>
+        <div id="whiteExtractControls" style="display:none;">
+          <div class="controls" style="margin-top:6px;">
+            <div class="control-row">
+              <label>White Core</label>
+              <input type="range" id="whiteBright" min="0" max="200" value="100" oninput="document.getElementById('whiteBrightVal').value=this.value;onBrightnessChange()">
+              <input type="number" class="val" id="whiteBrightVal" value="100" min="0" max="200" step="1" oninput="document.getElementById('whiteBright').value=this.value;onBrightnessChange()">
+            </div>
+            <div class="control-row">
+              <label>White Thresh</label>
+              <input type="range" id="whiteThresh" min="0" max="100" value="20" oninput="document.getElementById('whiteThreshVal').value=this.value;onBrightnessChange()">
+              <input type="number" class="val" id="whiteThreshVal" value="20" min="0" max="100" step="1" oninput="document.getElementById('whiteThresh').value=this.value;onBrightnessChange()">
+            </div>
+          </div>
+          <div style="margin-top:8px;" class="hint">
+            White Core targets pixels where R&asymp;G&asymp;B (low saturation). Threshold sets how strictly "white" is defined (lower = more selective).
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="panel">
+      <div class="panel-header">Actions</div>
+      <div class="panel-body" style="display:flex;flex-direction:column;gap:8px;">
+        <button class="btn btn-primary" id="btnLive" onclick="toggleLive()">
+          <span id="liveIcon">&#9654;</span> Start Live Preview
+        </button>
+        <button class="btn btn-success" id="btnCapture" onclick="startCapture()" disabled>
+          Capture Frames
+        </button>
+        <button class="btn btn-orange" id="btnExport" onclick="exportFrames()" disabled>
+          Export JSON
+        </button>
+        <button class="btn btn-orange" id="btnExportLayers" onclick="exportPerLayerFrames()" style="display:none" disabled>
+          Export Per-Layer JSON
+        </button>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="frame-counter" id="frameCounter">No frames captured</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Right: output -->
+  <div class="right-col">
+
+    <!-- SVG preview -->
+    <div class="panel">
+      <div class="panel-header">SVG Animation Preview</div>
+      <div class="panel-body">
+        <div class="svg-preview">
+          <img id="svgPreviewImg" src="" alt="">
+          <!-- Multi-layer composite preview: stacked layer imgs with CSS blend modes -->
+          <div id="layerCompositePreview" style="display:none;position:relative;width:100%;max-height:120px;overflow:hidden;background:#000;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hidden container for DOM-attached layer images (required for SMIL animations to run) -->
+    <div id="layerImgContainer" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;"></div>
+
+    <!-- Layer SVG edit modal -->
+    <div id="layerEditModal">
+      <div class="modal-box">
+        <div class="modal-header" id="layerEditModalTitle">EDIT SVG — Layer</div>
+        <div class="modal-preset-bar">
+          <span style="font-size:8px;color:var(--dim);letter-spacing:.15em;margin-right:3px;">BACKGROUND:</span>
+          <button class="modal-preset-btn" onclick="modalLoadPreset('blueBackground')">Blue</button>
+          <button class="modal-preset-btn" onclick="modalLoadPreset('orangeBackground')">Orange</button>
+          <span style="font-size:8px;color:var(--dim);letter-spacing:.15em;margin:0 3px;">OVERLAY:</span>
+          <button class="modal-preset-btn" onclick="modalLoadPreset('blueStreakOverlay')">Blue Streak</button>
+          <button class="modal-preset-btn" onclick="modalLoadPreset('whiteStreakOverlay')">White Streak</button>
+          <button class="modal-preset-btn" onclick="modalLoadPreset('orangeStreakOverlay')">Orange Streak</button>
+          <button class="modal-preset-btn" onclick="modalLoadPreset('redStreakOverlay')">Red Streak</button>
+        </div>
+        <textarea class="modal-textarea" id="layerEditTextarea"
+          placeholder="&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 600 1&quot;&gt;&#10;  &lt;!-- SMIL animations, width=LED count --&gt;&#10;&lt;/svg&gt;"></textarea>
+        <div class="modal-footer">
+          <button class="btn btn-dim" onclick="closeLayerEdit()">Cancel</button>
+          <button class="btn btn-primary" onclick="applyLayerEdit()">Apply</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Extracted strip -->
+    <div class="panel">
+      <div class="panel-header">
+        <span>Extracted Pixel Strip (current frame)</span>
+        <span id="ledCountLabel" style="color:var(--accent)">-- LEDs</span>
+      </div>
+      <div class="panel-body">
+        <div class="strip-canvas-wrapper">
+          <canvas id="stripDisplay"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats">
+      <div class="stat">
+        <span class="stat-label">Frame</span>
+        <span class="stat-val accent" id="statFrame">--</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label" id="statTotalLabel">Total Frames</span>
+        <span class="stat-val orange" id="statTotal">--</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">LEDs</span>
+        <span class="stat-val" id="statLeds">--</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">FPS</span>
+        <span class="stat-val" id="statFps">--</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Buffer KB</span>
+        <span class="stat-val green" id="statKb">--</span>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="panel">
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab('pixels')">Pixel Preview</div>
+      </div>
+
+      <!-- Pixels tab -->
+      <div class="tab-content active" id="tab-pixels">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <label style="width:auto;">Count</label>
+            <input type="range" id="pixelViewCount" min="10" max="600" value="100" style="width:100px;"
+              oninput="updateVal('pixelViewCountVal',this.value);refreshPixelView()">
+            <span class="val" id="pixelViewCountVal">100</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <label style="width:auto;">Start</label>
+            <input type="range" id="pixelViewStart" min="0" max="599" value="0" style="width:100px;"
+              oninput="updatePixelViewStart();refreshPixelView()">
+            <span class="val" id="pixelViewStartVal">0</span>
+          </div>
+          <span style="font-size:10px;color:var(--dim);" id="pixelViewRange">LEDs 0–99</span>
+        </div>
+        <div class="pixel-scroll">
+          <div id="pixelTable"></div>
+        </div>
+        <div style="margin-top:8px;font-size:10px;color:var(--dim)">
+          Each cell = 1 LED &mdash; hover for DWORD value
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+<!-- Hidden extraction canvas -->
+<canvas id="extractCanvas" style="display:none"></canvas>
+<!-- Hidden SVG host for deterministic frame extraction via setCurrentTime() -->
+<div id="svgHost" style="position:absolute;left:-9999px;top:0;width:600px;height:60px;pointer-events:none;overflow:hidden;"></div>
+
+<script>
+// ─── SVG Presets ────────────────────────────────────────────────────────────
+
+// SVG presets use width="600" (LED count) and height="60" (design height for visibility).
+// The extraction canvas compresses height down to 1px via drawImage scaling.
+// Only change "600" in viewBox and width to resize the LED count.
+const PRESETS = {
+  blueStreak: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 60" width="600" height="60">
+  <defs>
+    <linearGradient id="streak" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#000080" stop-opacity="0"/>
+      <stop offset="30%"  stop-color="#0044ff" stop-opacity="0.6"/>
+      <stop offset="50%"  stop-color="#00aaff" stop-opacity="1"/>
+      <stop offset="70%"  stop-color="#0044ff" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#000080" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#050510"/>
+  <rect x="-480" y="0" width="80%" height="100%" fill="url(#streak)">
+    <animateTransform attributeName="transform" type="translate"
+      from="0 0" to="1080 0" dur="1.5s" repeatCount="indefinite"/>
+  </rect>
+</svg>`,
+
+  blueRedStreak: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 60" width="600" height="60">
+  <defs>
+    <linearGradient id="streak-blue" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#000080" stop-opacity="0"/>
+      <stop offset="30%"  stop-color="#0044ff" stop-opacity="0.6"/>
+      <stop offset="50%"  stop-color="#00aaff" stop-opacity="1"/>
+      <stop offset="70%"  stop-color="#0044ff" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#000080" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="streak-red" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#800000" stop-opacity="0"/>
+      <stop offset="30%"  stop-color="#ff2200" stop-opacity="0.6"/>
+      <stop offset="50%"  stop-color="#ff6644" stop-opacity="1"/>
+      <stop offset="70%"  stop-color="#ff2200" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#800000" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#050510"/>
+  <rect x="-198" y="0" width="33%" height="100%" fill="url(#streak-blue)">
+    <animateTransform attributeName="transform" type="translate"
+      from="0 0" to="798 0" dur="1.5s" repeatCount="indefinite"/>
+  </rect>
+  <rect x="-102" y="0" width="17%" height="100%" fill="url(#streak-red)">
+    <animateTransform attributeName="transform" type="translate"
+      from="0 0" to="702 0" dur="1s" repeatCount="indefinite"/>
+  </rect>
+</svg>`,
+
+  orangeStreak: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 60" width="12" height="60">
+  <defs>
+    <!-- Streak spans the full 12-LED strip width; gradient fades at edges -->
+    <linearGradient id="orange-streak" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#ff4400" stop-opacity="0"/>
+      <stop offset="20%"  stop-color="#ff6600" stop-opacity="0.5"/>
+      <stop offset="50%"  stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="80%"  stop-color="#ff6600" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#ff4400" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="12" height="60" fill="#000"/>
+  <!-- Streak = full strip width (12px), starts off-screen left, exits off-screen right -->
+  <rect x="-12" y="0" width="12" height="60" fill="url(#orange-streak)">
+    <animateTransform attributeName="transform" type="translate"
+      from="0 0" to="24 0" dur="1.5s" repeatCount="indefinite"/>
+  </rect>
+</svg>`,
+
+  glowingOrange: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 60" width="600" height="60">
+  <defs>
+    <linearGradient id="streak-h" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#ff6600" stop-opacity="0"/>
+      <stop offset="20%"  stop-color="#ff8800" stop-opacity="0.8"/>
+      <stop offset="50%"  stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="80%"  stop-color="#ff8800" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#ff6600" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="100%" height="100%" fill="#000"/>
+  <rect x="0" y="0" width="100%" height="100%" fill="url(#streak-h)">
+    <animate attributeName="opacity"
+      values="0.2; 1; 0.2"
+      dur="2s"
+      repeatCount="indefinite"
+      calcMode="spline"
+      keySplines="0.4 0 0.6 1; 0.4 0 0.6 1"/>
+  </rect>
+</svg>`,
+
+  // ── Backgrounds ─────────────────────────────────────────────────────────────
+  blueBackground: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 60" width="600" height="60">
+  <!-- Static dark-blue background — no animation, alpha=1 everywhere. -->
+  <rect x="0" y="0" width="100%" height="100%" fill="#0a0a28"/>
+</svg>`,
+
+  orangeBackground: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 60" width="600" height="60">
+  <!-- Static dark-orange background — no animation, alpha=1 everywhere. -->
+  <rect x="0" y="0" width="100%" height="100%" fill="#1a0800"/>
+</svg>`,
+
+  // ── Overlays ─────────────────────────────────────────────────────────────────
+  blueStreakOverlay: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 60" width="600" height="60">
+  <!-- LED count is set by the width attribute. The tool rescales automatically on load. -->
+  <!-- NO background fill — zero-alpha off-streak pixels let the base layer show through. -->
+  <defs>
+    <linearGradient id="streak" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#000080" stop-opacity="0"/>
+      <stop offset="15%"  stop-color="#0044ff" stop-opacity="0.6"/>
+      <stop offset="28%"  stop-color="#00aaff" stop-opacity="1"/>
+      <stop offset="35%"  stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="65%"  stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="72%"  stop-color="#00aaff" stop-opacity="1"/>
+      <stop offset="85%"  stop-color="#0044ff" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#000080" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- Streak is 10% of 600 = 60px wide; starts just off left, ends just off right -->
+  <rect x="-60" y="0" width="10%" height="100%" fill="url(#streak)">
+    <animateTransform attributeName="transform" type="translate"
+      from="0 0" to="660 0" dur="3s" repeatCount="indefinite"/>
+  </rect>
+</svg>`,
+
+  whiteStreakOverlay: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 60" width="600" height="60">
+  <!-- NO background fill — zero-alpha off-streak pixels let the base layer show through. -->
+  <defs>
+    <linearGradient id="streak" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="30%"  stop-color="#ffffff" stop-opacity="0.5"/>
+      <stop offset="50%"  stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="70%"  stop-color="#ffffff" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- Streak is 80% of 600 = 480px wide; starts just off left, ends just off right -->
+  <rect x="-480" y="0" width="80%" height="100%" fill="url(#streak)">
+    <animateTransform attributeName="transform" type="translate"
+      from="0 0" to="1080 0" dur="1.5s" repeatCount="indefinite"/>
+  </rect>
+</svg>`,
+
+  orangeStreakOverlay: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 60" width="600" height="60">
+  <!-- NO background fill — zero-alpha off-streak pixels let the base layer show through. -->
+  <defs>
+    <linearGradient id="streak" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#ff4400" stop-opacity="0"/>
+      <stop offset="15%"  stop-color="#ff6600" stop-opacity="0.6"/>
+      <stop offset="28%"  stop-color="#ff9900" stop-opacity="1"/>
+      <stop offset="35%"  stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="65%"  stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="72%"  stop-color="#ff9900" stop-opacity="1"/>
+      <stop offset="85%"  stop-color="#ff6600" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#ff4400" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- Streak is 10% of 600 = 60px wide; starts just off left, ends just off right -->
+  <rect x="-60" y="0" width="10%" height="100%" fill="url(#streak)">
+    <animateTransform attributeName="transform" type="translate"
+      from="0 0" to="660 0" dur="3s" repeatCount="indefinite"/>
+  </rect>
+</svg>`,
+
+  redStreakOverlay: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 60" width="600" height="60">
+  <!-- NO background fill — zero-alpha off-streak pixels let the base layer show through. -->
+  <defs>
+    <linearGradient id="streak" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#880000" stop-opacity="0"/>
+      <stop offset="15%"  stop-color="#cc1100" stop-opacity="0.6"/>
+      <stop offset="28%"  stop-color="#ff2200" stop-opacity="1"/>
+      <stop offset="35%"  stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="65%"  stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="72%"  stop-color="#ff2200" stop-opacity="1"/>
+      <stop offset="85%"  stop-color="#cc1100" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#880000" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- Streak is 10% of 600 = 60px wide; starts just off left, ends just off right -->
+  <rect x="-60" y="0" width="10%" height="100%" fill="url(#streak)">
+    <animateTransform attributeName="transform" type="translate"
+      from="0 0" to="660 0" dur="3s" repeatCount="indefinite"/>
+  </rect>
+</svg>`,
+
+  glowingOrangeScroll: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 60" width="600" height="60">
+  <defs>
+    <!-- Tileable gradient: opaque at both edges so the wrap seam is invisible.
+         Pattern mirrors: deep-orange → white-core → deep-orange -->
+    <linearGradient id="gos-grad" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#ff4400" stop-opacity="1"/>
+      <stop offset="20%"  stop-color="#ff7700" stop-opacity="1"/>
+      <stop offset="50%"  stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="80%"  stop-color="#ff7700" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#ff4400" stop-opacity="1"/>
+    </linearGradient>
+    <!-- Clip to visible viewport so translated rects don't bleed outside -->
+    <clipPath id="gos-clip">
+      <rect x="0" y="0" width="600" height="60"/>
+    </clipPath>
+  </defs>
+  <rect x="0" y="0" width="600" height="60" fill="#000"/>
+  <!-- Scrolling + pulsing group clipped to viewport -->
+  <g clip-path="url(#gos-clip)">
+    <g>
+      <!-- Brightness pulse: same feel as the static Glowing Orange -->
+      <animate attributeName="opacity"
+        values="0.25; 1; 0.25"
+        dur="2s"
+        repeatCount="indefinite"
+        calcMode="spline"
+        keySplines="0.4 0 0.6 1; 0.4 0 0.6 1"/>
+      <!-- Two 600px copies side-by-side scroll left by 600px over 3s.
+           When copy 1 exits left, copy 2 fills the gap — seamless wrap. -->
+      <g>
+        <animateTransform attributeName="transform" type="translate"
+          from="0 0" to="-600 0"
+          dur="3s" repeatCount="indefinite"/>
+        <rect x="0"   y="0" width="601" height="60" fill="url(#gos-grad)"/>
+        <rect x="599" y="0" width="601" height="60" fill="url(#gos-grad)"/>
+      </g>
+    </g>
+  </g>
+</svg>`
+};
+
+// ─── State ───────────────────────────────────────────────────────────────────
+
+let currentSvgText = PRESETS.blueStreak;
+let rawSvgText = PRESETS.blueStreak;   // always the original, unscaled SVG for single-layer
+let svgBlobUrl = null;
+let ledCount = 600;
+let svgDesignHeight = 60;
+
+// ─── Layer compositor state ───────────────────────────────────────────────────
+// Each layer: { svgText, blobUrl, previewImg, opacity (0–1), speed (0.1–4), label }
+let layerMode = false;
+let layers = [];
+let perLayerCaptured = []; // [ DWORD[][] per layer ] — filled by Capture in multi mode
+
+const svgHost = document.getElementById('svgHost');
+
+let isLive = false;
+let liveRafId = null;
+let lastFrameMs = 0;
+
+let isCapturing = false;
+let captureStartTime = 0;
+let capturedFrames = [];
+let captureRafId = null;
+let captureLastFrameTime = 0;
+
+
+const extractCanvas = document.getElementById('extractCanvas');
+const extractCtx = extractCanvas.getContext('2d', { willReadFrequently: true });
+const stripDisplay = document.getElementById('stripDisplay');
+const stripCtx = stripDisplay.getContext('2d');
+
+// ─── SVG Loading ─────────────────────────────────────────────────────────────
+
+// Parse all animation durations from SVG text and return the LCM of finite
+// durations (i.e. the shortest time after which the full animation repeats).
+// Durations with repeatCount="indefinite" are included; any element with
+// a finite repeatCount contributes (dur * repeatCount) as the total active
+// time for that element instead.  Returns null if nothing parseable is found.
+function getSvgCycleDuration(svgText) {
+  // Build a list of (dur, repeatCount) pairs from animate/animateTransform elements.
+  // We extract all dur="..." and, for the same element, any repeatCount="N".
+  // Simple approach: collect all dur values and their nearest repeatCount sibling.
+  const elementRe = /<animate[^>]*>/gi;
+  const durRe     = /\bdur="([\d.]+)s?"/i;
+  const repRe     = /\brepeatCount="([^"]+)"/i;
+
+  const durations = [];
+  let m;
+  while ((m = elementRe.exec(svgText)) !== null) {
+    const tag = m[0];
+    const dMatch = durRe.exec(tag);
+    if (!dMatch) continue;
+    const dur = parseFloat(dMatch[1]);
+    if (!isFinite(dur) || dur <= 0) continue;
+    const rMatch = repRe.exec(tag);
+    if (rMatch && rMatch[1] !== 'indefinite') {
+      // Finite repeat: total active time = dur × repeatCount
+      durations.push(dur * parseFloat(rMatch[1]));
+    } else {
+      // Indefinite (or no repeatCount): this animation loops forever, so the
+      // cycle length is just the dur itself.
+      durations.push(dur);
+    }
+  }
+
+  if (durations.length === 0) return null;
+
+  // Compute LCM of all durations using rational arithmetic (scale to ms).
+  function gcd(a, b) { return b < 0.0001 ? a : gcd(b, a % b); }
+  function lcm(a, b) { return (a * b) / gcd(a, b); }
+  const cycle = durations.reduce((acc, d) => lcm(acc, d));
+  // Round to nearest 0.01s. No cap — the LCM is the correct answer.
+  return Math.round(cycle * 100) / 100;
+}
+
+// Returns the rescale target LED count from the input, or 0 if blank/invalid.
+function getRescaleTarget() {
+  const val = document.getElementById('rescaleTarget').value.trim();
+  const n = parseInt(val);
+  return (n >= 1 && n <= 2048) ? n : 0;
+}
+
+// Sync the pixel-preview Count slider to show all LEDs by default.
+function syncPixelViewCount(count) {
+  const slider = document.getElementById('pixelViewCount');
+  const label  = document.getElementById('pixelViewCountVal');
+  slider.max   = count;
+  slider.value = count;
+  label.textContent = count;
+}
+
+// Called live when the rescale input changes — re-applies to all loaded SVGs.
+function onRescaleChange() {
+  const target = getRescaleTarget();
+  if (layerMode) {
+    layers.forEach((layer, i) => {
+      if (!layer.rawSvgText) return;
+      layer.svgText = target ? rescaleSvgToWidth(layer.rawSvgText, target) : layer.rawSvgText;
+      _initLayerImg(i);
+    });
+    if (target) syncPixelViewCount(target);
+  } else {
+    if (!rawSvgText) return;
+    currentSvgText = target ? rescaleSvgToWidth(rawSvgText, target) : rawSvgText;
+    applySvg(); // applySvg calls syncPixelViewCount via ledCount
+  }
+}
+
+function loadPreset(name) {
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('btn-' + name).classList.add('active');
+  rawSvgText = PRESETS[name];
+  const target = getRescaleTarget();
+  currentSvgText = target ? rescaleSvgToWidth(rawSvgText, target) : rawSvgText;
+  applySvg();
+}
+
+// Proportionally rescale all horizontal coordinates in an SVG string so it
+// fits targetWidth LEDs. Only the X axis is scaled (Y/height are design-space
+// and should stay the same). Handles:
+//   - viewBox "0 0 W H"  → "0 0 targetWidth H"
+//   - width="W"          → width="targetWidth"  (SVG root only)
+//   - x="N", x1="N", x2="N"  (non-percentage numeric values)
+//   - width="N"          (non-root elements, non-percentage)
+//   - animateTransform translate from/to: "tx ty" or "tx" → scale tx
+//   - animate from/to/values that are plain numbers (translate values)
+//   - linearGradient x1/x2 in userSpaceOnUse (numeric, not percent)
+function rescaleSvgToWidth(svgText, targetWidth) {
+  const wMatch = svgText.match(/\bwidth="(\d+(?:\.\d+)?)"/);
+  if (!wMatch) return svgText;
+  const srcWidth = parseFloat(wMatch[1]);
+  if (srcWidth === targetWidth) return svgText;
+  const ratio = targetWidth / srcWidth;
+
+  // Scale a single numeric token by ratio, preserving decimals
+  const sc = v => String(Math.round(parseFloat(v) * ratio * 100) / 100);
+
+  // Scale a "tx ty" or "tx" translate string — only tx, not ty
+  const scaleTx = s => s.replace(/^(-?[\d.]+)((?:\s+.*)?$)/, (_, tx, rest) => sc(tx) + rest);
+
+  // Scale a semicolon-separated values list (animate values="...").
+  // Only scale if ALL tokens are integers (no decimal point) — this
+  // distinguishes pixel-position lists (e.g. "120; 500; 120") from
+  // opacity/scale values (e.g. "0.25; 1; 0.25") which must not be scaled.
+  const scaleValues = s => {
+    const parts = s.split(';').map(p => p.trim());
+    if (!parts.every(p => /^-?\d+$/.test(p))) return s;
+    return parts.map(sc).join('; ');
+  };
+
+  return svgText
+    // 1. viewBox: only scale the width slot (3rd number)
+    .replace(/viewBox="([\d.\-]+\s+[\d.\-]+\s+)([\d.]+)(\s+[\d.]+)"/g,
+      (_, pre, w, h) => `viewBox="${pre}${sc(w)}${h}"`)
+
+    // 2. SVG root width attribute
+    .replace(/(<svg\b[^>]*?\s)width="(\d+(?:\.\d+)?)"/, (_, pre, w) => `${pre}width="${sc(w)}"`)
+
+    // 3. Non-root element width (not % or keyword)
+    .replace(/(<(?!svg\b)[^>]+?\s)width="(-?[\d.]+)"(?!\s*%)/g,
+      (_, pre, w) => `${pre}width="${sc(w)}"`)
+
+    // 4. x, x1, x2 attributes (numeric, not %)
+    .replace(/\b(x|x1|x2)="(-?[\d.]+)"/g, (_, attr, v) => `${attr}="${sc(v)}"`)
+
+    // 5. animateTransform from/to: "tx ty" pairs or solo tx
+    .replace(/(from|to)="(-?[\d.]+(?:\s+[\d.\-]+)?)"(\s)/g,
+      (_, attr, val, sp) => `${attr}="${scaleTx(val)}"${sp}`)
+
+    // 6. animate from/to plain numbers (e.g. growing width animations)
+    .replace(/(from|to)="(-?[\d.]+)"/g,
+      (_, attr, val) => `${attr}="${sc(val)}"`)
+
+    // 7. animate values="N; N; N" (all-numeric semicolon list)
+    .replace(/\bvalues="([^"]+)"/g,
+      (_, vals) => `values="${scaleValues(vals)}"`);
+}
+
+function loadCustom() {
+  const text = document.getElementById('customSvg').value.trim();
+  if (!text) return;
+  rawSvgText = text;
+  const target = getRescaleTarget();
+  currentSvgText = target ? rescaleSvgToWidth(rawSvgText, target) : rawSvgText;
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  applySvg();
+}
+
+function applySvg() {
+  if (svgBlobUrl) URL.revokeObjectURL(svgBlobUrl);
+
+  // Parse LED count from first width="N" attribute in SVG
+  const widthMatch = currentSvgText.match(/width="(\d+)"/);
+  ledCount = widthMatch ? parseInt(widthMatch[1]) : 600;
+
+  // Parse design height from viewBox or height attribute (fallback 60)
+  const vbMatch = currentSvgText.match(/viewBox="[^"]*?\s+[^"]*?\s+[^"]*?\s+([\d.]+)"/);
+  const hMatch  = currentSvgText.match(/height="([\d.]+)"/);
+  svgDesignHeight = vbMatch ? Math.max(1, Math.round(parseFloat(vbMatch[1])))
+                 : hMatch  ? Math.max(1, Math.round(parseFloat(hMatch[1])))
+                 : 60;
+
+  extractCanvas.width  = ledCount;
+  extractCanvas.height = 1;
+  stripDisplay.width   = ledCount;
+  stripDisplay.height  = 1;
+
+  // Size the svgHost to match the SVG's natural dimensions for accurate rendering
+  svgHost.style.width  = ledCount + 'px';
+  svgHost.style.height = svgDesignHeight + 'px';
+
+  document.getElementById('ledCountLabel').textContent = ledCount + ' LEDs';
+  document.getElementById('statLeds').textContent = ledCount;
+
+  // Auto-set capture duration to the animation's full cycle length.
+  syncCaptureDuration();
+  syncPixelViewCount(ledCount);
+  document.getElementById('pixelViewStart').max = ledCount - 1;
+
+  // Inject SVG into hidden host for deterministic setCurrentTime() extraction
+  svgHost.innerHTML = currentSvgText;
+  const svgEl = svgHost.querySelector('svg');
+  if (svgEl) {
+    svgEl.setAttribute('width',  ledCount);
+    svgEl.setAttribute('height', svgDesignHeight);
+    svgEl.pauseAnimations();
+  }
+
+  // Blob URL drives the visible animated preview <img> only (aesthetics)
+  const blob = new Blob([currentSvgText], { type: 'image/svg+xml;charset=utf-8' });
+  svgBlobUrl = URL.createObjectURL(blob);
+  const previewImg = document.getElementById('svgPreviewImg');
+  previewImg.onload = async () => {
+    document.getElementById('btnLive').disabled = false;
+    // Show the first frame in the strip display
+    const svgEl = svgHost.querySelector('svg');
+    if (svgEl) { svgEl.setCurrentTime(0); }
+    const raw = await extractCurrentFrame();
+    if (raw) { renderToStrip(raw); updatePixelTable(pixelsToDwords(raw)); }
+  };
+  previewImg.src = svgBlobUrl;
+}
+
+// ─── Frame Extraction ────────────────────────────────────────────────────────
+
+// Render the SVG at a specific time offset by rewriting all <animate> begin
+// attributes to "-{t}s". A freshly-loaded SVG Image always starts at t=0, so
+// setCurrentTime() on the DOM element has no effect once serialized. Shifting
+// `begin` to a negative value makes the browser treat the animation as already
+// having started t seconds ago, yielding the correct visual frame.
+function svgAtTimeToBitmap(svgText, t) {
+  // Shift all SMIL animation elements (<animate> and <animateTransform>) to time t
+  // by rewriting their begin attribute to "-{t}s". This makes a freshly-loaded Image
+  // render at the correct animation offset without needing setCurrentTime().
+  //
+  // Replace existing begin="..." attributes.
+  let shifted = svgText.replace(
+    /(<animate(?:Transform)?\b[^>]*\s)begin="([^"]*)"/g,
+    `$1begin="-${t}s"`
+  );
+  // Insert begin for elements that have no begin attribute (default begin="0").
+  // Use [^>/]* so the match stops before the slash, keeping /> intact.
+  shifted = shifted.replace(
+    /(<animate(?:Transform)?\b(?![^>]*\sbegin=)[^>/]*)(\/?>)/g,
+    `$1 begin="-${t}s"$2`
+  );
+  const blob = new Blob([shifted], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      extractCtx.clearRect(0, 0, ledCount, 1);
+      extractCtx.drawImage(img, 0, 0, ledCount, 1);
+      resolve(extractCtx.getImageData(0, 0, ledCount, 1).data);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+    img.src = url;
+  });
+}
+
+async function extractCurrentFrame() {
+  const svgEl = svgHost.querySelector('svg');
+  if (!svgEl) return null;
+  const t = svgEl.getCurrentTime();
+  return svgAtTimeToBitmap(currentSvgText, t);
+}
+
+// Synchronous extraction for live preview — draws from the DOM <img> element
+// which is already live-animated by the browser. HTMLImageElement is accepted
+// by drawImage; SVGSVGElement (inline DOM) is not. The <img> src is a Blob URL
+// of the original SVG, so its SMIL animation runs freely and drawImage captures
+// whatever frame the browser is currently rendering.
+function extractLiveFrame() {
+  const previewImg = document.getElementById('svgPreviewImg');
+  if (!previewImg || !previewImg.src) return null;
+  try {
+    extractCtx.clearRect(0, 0, ledCount, 1);
+    extractCtx.drawImage(previewImg, 0, 0, ledCount, 1);
+    return extractCtx.getImageData(0, 0, ledCount, 1).data;
+  } catch(e) {
+    console.warn('extractLiveFrame failed:', e);
+    return null;
+  }
+}
+
+function getBrightnessParams() {
+  return {
+    master:      parseInt(document.getElementById('masterBright').value) / 100,
+    whiteScale:  parseInt(document.getElementById('whiteBright').value)  / 100,
+    whiteThresh: parseInt(document.getElementById('whiteThresh').value)  / 100
+  };
+}
+
+function getSaturation(r, g, b) {
+  const max = Math.max(r, g, b);
+  if (max === 0) return 0;
+  return (max - Math.min(r, g, b)) / max;
+}
+
+function applyBrightness(r, g, b, params) {
+  const lum = (r + g + b) / 3;
+  const sat = getSaturation(r, g, b);
+  const isWhite = sat <= params.whiteThresh && lum > 80;
+
+  let scale = params.master;
+  if (isWhite) scale *= params.whiteScale;
+
+  return [
+    Math.min(255, Math.round(r * scale)),
+    Math.min(255, Math.round(g * scale)),
+    Math.min(255, Math.round(b * scale))
+  ];
+}
+
+function onBrightnessChange() {
+  // Immediately re-extract and re-render the current frame with new brightness
+  const raw = extractLiveFrame();
+  if (!raw) return;
+  renderToStrip(raw);
+  updatePixelTable(pixelsToDwords(raw));
+}
+
+function pixelsToDwords(rawData) {
+  const mode   = document.getElementById('rgbwMode').value;
+  const params = getBrightnessParams();
+  const dwords = new Uint32Array(ledCount);
+
+  for (let i = 0; i < ledCount; i++) {
+    const base = i * 4;
+    const a = rawData[base + 3] / 255;
+    let r = rawData[base]     * a;
+    let g = rawData[base + 1] * a;
+    let b = rawData[base + 2] * a;
+
+    [r, g, b] = applyBrightness(r, g, b, params);
+
+    let w = 0;
+    if (mode === 'extract') {
+      w = Math.min(r, g, b);
+      r -= w; g -= w; b -= w;
+    }
+
+    // Pack as 0xWWBBGGRR (EL2574 extended mode format)
+    dwords[i] = ((w & 0xFF) << 24 | (b & 0xFF) << 16 | (g & 0xFF) << 8 | (r & 0xFF)) >>> 0;
+  }
+  return dwords;
+}
+
+function renderToStrip(rawData) {
+  const imgData = new ImageData(ledCount, 1);
+  const params  = getBrightnessParams();
+  for (let i = 0; i < ledCount; i++) {
+    const src = i * 4;
+    const a = rawData[src + 3] / 255;
+    let r = rawData[src]     * a;
+    let g = rawData[src + 1] * a;
+    let b = rawData[src + 2] * a;
+    [r, g, b] = applyBrightness(r, g, b, params);
+    imgData.data[src]     = r;
+    imgData.data[src + 1] = g;
+    imgData.data[src + 2] = b;
+    imgData.data[src + 3] = 255;
+  }
+  stripCtx.putImageData(imgData, 0, 0);
+}
+
+function updatePixelViewStart() {
+  const start = parseInt(document.getElementById('pixelViewStart').value);
+  const count = parseInt(document.getElementById('pixelViewCount').value);
+  const end   = Math.min(start + count - 1, ledCount - 1);
+  document.getElementById('pixelViewStartVal').textContent = start;
+  document.getElementById('pixelViewRange').textContent = 'LEDs ' + start + '–' + end;
+}
+
+async function refreshPixelView() {
+  updatePixelViewStart();
+  // Re-extract and redraw with current settings
+  const raw = await extractCurrentFrame();
+  if (raw) updatePixelTable(pixelsToDwords(raw));
+}
+
+function updatePixelTable(dwords) {
+  const table = document.getElementById('pixelTable');
+  const start = parseInt(document.getElementById('pixelViewStart').value);
+  const count = parseInt(document.getElementById('pixelViewCount').value);
+  const end   = Math.min(start + count, dwords.length);
+  let html = '';
+  for (let i = start; i < end; i++) {
+    const d = dwords[i];
+    const b = (d >> 16) & 0xFF;
+    const g = (d >> 8)  & 0xFF;
+    const r =  d        & 0xFF;
+    const hex = '#' + r.toString(16).padStart(2,'0') + g.toString(16).padStart(2,'0') + b.toString(16).padStart(2,'0');
+    const title = 'LED ' + i + ' | 0x' + d.toString(16).toUpperCase().padStart(8,'0');
+    html += `<div class="pixel-cell">
+      <div class="pixel-swatch" style="background:${hex}" title="${title}"></div>
+      <div class="pixel-idx">${i}</div>
+    </div>`;
+  }
+  table.innerHTML = html;
+}
+
+// ─── Live Preview ────────────────────────────────────────────────────────────
+
+function toggleLive() {
+  if (isLive) {
+    stopLive();
+  } else {
+    startLive();
+  }
+}
+
+function startLive() {
+  isLive = true;
+  document.getElementById('btnLive').innerHTML = '<span>&#9646;&#9646;</span> Stop Live';
+  document.getElementById('btnCapture').disabled = false;
+  document.getElementById('statusDot').className = 'status-dot live';
+
+  if (!layerMode) {
+    // Single-layer path (original)
+    const svgEl = svgHost.querySelector('svg');
+    if (!svgEl) return;
+    svgEl.unpauseAnimations();
+  }
+
+  let frameIdx = 0;
+  let fpsCount = 0;
+  let fpsTime = performance.now();
+
+  function loop(ts) {
+    const fps = parseInt(document.getElementById('fpsSlider').value);
+    const interval = 1000 / fps;
+
+    if (ts - lastFrameMs >= interval) {
+      let raw;
+      if (layerMode) {
+        raw = compositeLayersLive();
+      } else {
+        raw = extractLiveFrame();
+      }
+      if (raw) {
+        renderToStrip(raw);
+        const dwords = pixelsToDwords(raw);
+        updatePixelTable(dwords);
+        document.getElementById('statFrame').textContent = frameIdx;
+        frameIdx++;
+
+        fpsCount++;
+        if (ts - fpsTime >= 500) {
+          const measuredFps = Math.round(fpsCount / ((ts - fpsTime) / 1000));
+          document.getElementById('statFps').textContent = measuredFps;
+          fpsCount = 0;
+          fpsTime = ts;
+        }
+
+
+      }
+      lastFrameMs = ts;
+    }
+    if (isLive) liveRafId = requestAnimationFrame(loop);
+  }
+  liveRafId = requestAnimationFrame(loop);
+}
+
+function stopLive() {
+  isLive = false;
+  if (liveRafId) cancelAnimationFrame(liveRafId);
+  if (!layerMode) {
+    const svgEl = svgHost.querySelector('svg');
+    if (svgEl) svgEl.pauseAnimations();
+  }
+  document.getElementById('btnLive').innerHTML = '<span>&#9654;</span> Start Live Preview';
+  document.getElementById('statusDot').className = 'status-dot';
+}
+
+// ─── Frame Capture ───────────────────────────────────────────────────────────
+
+function startCapture() {
+  if (isCapturing) return;
+  const svgEl = svgHost.querySelector('svg');
+  if (!svgEl) return;
+
+  // Stop live preview during capture so both don't fight over the SVG clock
+  if (isLive) stopLive();
+
+  capturedFrames = [];
+  isCapturing = true;
+
+  document.getElementById('btnCapture').disabled = true;
+  document.getElementById('btnExport').disabled = true;
+
+  document.getElementById('btnLive').disabled = true;
+  document.getElementById('statusDot').className = 'status-dot capturing';
+
+  const fps = parseInt(document.getElementById('fpsSlider').value);
+  const durSec = parseFloat(document.getElementById('durSlider').value);
+  const totalFrames = Math.round(fps * durSec);
+
+  document.getElementById('statTotal').textContent = totalFrames;
+  document.getElementById('frameCounter').textContent = layerMode
+    ? 'Starting capture (' + layers.filter(l => l.enabled).length + ' layers)…'
+    : 'Starting capture…';
+
+  // Phase 1 — Pre-render: for each frame time t, rewrite the SVG's animate
+  // begin attributes to "-{t}s" so the freshly-loaded Image renders at the
+  // correct animation offset. Phase 2 — synchronous commit to DWORDs.
+  svgEl.pauseAnimations();
+
+  document.getElementById('frameCounter').textContent = 'Pre-rendering frames…';
+
+  // ── Multi-layer capture path ──────────────────────────────────────────────
+  if (layerMode) {
+    // Pre-compute namespaced + speed-adjusted SVG strings once per layer
+    const layerSvgStrings = layers.map((layer, i) =>
+      applyLayerSpeed(nssvg(layer.svgText, i), layer.speed));
+
+    async function runMultiCapture() {
+      perLayerCaptured = layers.map(() => []);
+
+      for (let f = 0; f < totalFrames; f++) {
+        const t = f / fps;
+
+        // Composite all layers for the composited export
+        const composited = await compositeLayersAtTime(layerSvgStrings, t);
+        if (composited) {
+          capturedFrames.push(Array.from(pixelsToDwords(composited)));
+        }
+
+        // Also capture each layer independently for per-layer export
+        for (let li = 0; li < layerSvgStrings.length; li++) {
+          const raw = await svgAtTimeToBitmap(layerSvgStrings[li], t);
+          if (raw) perLayerCaptured[li].push(Array.from(pixelsToDwords(raw)));
+        }
+
+        const pct = (f + 1) / totalFrames;
+        document.getElementById('progressFill').style.width = (pct * 100) + '%';
+        document.getElementById('statFrame').textContent = f + 1;
+        document.getElementById('frameCounter').textContent =
+          'Pre-rendering: ' + (f + 1) + ' / ' + totalFrames + ' frames';
+      }
+
+      const lastComposited = capturedFrames[capturedFrames.length - 1];
+      // Re-render last frame to strip display
+      if (perLayerCaptured[0] && perLayerCaptured[0].length) {
+        const lastLayerSvgStrings = layerSvgStrings;
+        const lastRaw = await compositeLayersAtTime(lastLayerSvgStrings, (totalFrames - 1) / fps);
+        if (lastRaw) { renderToStrip(lastRaw); updatePixelTable(pixelsToDwords(lastRaw)); }
+      }
+
+      document.getElementById('btnExportLayers').disabled = false;
+      finishCapture(fps);
+    }
+
+    runMultiCapture();
+    return;
+  }
+
+  // ── Single-layer capture path (original) ─────────────────────────────────
+
+  // Rasterize one frame at time offset t by shifting all animate begin attributes.
+  // Returns a Uint8ClampedArray (ledCount×4 bytes) for the given time offset.
+  function prerenderFrame(t) {
+    return svgAtTimeToBitmap(currentSvgText, t);
+  }
+
+  // Pre-render all frames sequentially, updating progress as we go.
+  async function runCapture() {
+    const preRendered = [];
+    for (let i = 0; i < totalFrames; i++) {
+      const raw = await prerenderFrame(i / fps);
+      preRendered.push(raw);
+
+      const pct = (i + 1) / totalFrames;
+      document.getElementById('progressFill').style.width = (pct * 100) + '%';
+      document.getElementById('statFrame').textContent = i + 1;
+      document.getElementById('frameCounter').textContent =
+        'Pre-rendering: ' + (i + 1) + ' / ' + totalFrames + ' frames';
+    }
+
+    // Phase 2: synchronous commit — no async, no timing variance.
+    for (let i = 0; i < totalFrames; i++) {
+      const raw = preRendered[i];
+      if (raw) {
+        capturedFrames.push(Array.from(pixelsToDwords(raw)));
+      }
+    }
+
+    // Show the last frame in the strip display.
+    const lastRaw = preRendered[preRendered.length - 1];
+    if (lastRaw) { renderToStrip(lastRaw); updatePixelTable(pixelsToDwords(lastRaw)); }
+
+    finishCapture(fps);
+  }
+
+  runCapture();
+}
+
+function finishCapture(fps) {
+  isCapturing = false;
+  document.getElementById('progressFill').style.width = '100%';
+  document.getElementById('statusDot').className = 'status-dot done';
+  document.getElementById('btnCapture').disabled = false;
+  document.getElementById('btnExport').disabled = false;
+
+  document.getElementById('btnLive').disabled = false;
+
+  if (layerMode) {
+    const frameCount = perLayerCaptured[0]?.length ?? 0;
+    const layerCount = perLayerCaptured.length;
+    const kb = Math.round((frameCount * layerCount * ledCount * 4) / 1024);
+    document.getElementById('statKb').textContent = kb;
+    document.getElementById('statTotal').textContent = frameCount;
+    document.getElementById('frameCounter').textContent =
+      frameCount + ' frames × ' + layerCount + ' layers captured at ' + fps + ' fps';
+  } else {
+    const kb = Math.round((capturedFrames.length * ledCount * 4) / 1024);
+    document.getElementById('statKb').textContent = kb;
+    document.getElementById('statTotal').textContent = capturedFrames.length;
+    document.getElementById('frameCounter').textContent =
+      capturedFrames.length + ' frames captured at ' + fps + ' fps';
+  }
+
+}
+
+// ─── Export ──────────────────────────────────────────────────────────────────
+
+function getExportObject() {
+  return {
+    ledCount: ledCount,
+    fps: parseInt(document.getElementById('fpsSlider').value),
+    frameCount: capturedFrames.length,
+    rgbwMode: document.getElementById('rgbwMode').value,
+    frames: capturedFrames
+  };
+}
+
+async function exportFrames() {
+  if (!capturedFrames.length) return;
+  const obj = getExportObject();
+  const json = JSON.stringify(obj);
+  const suggestedName = 'led_frames_' + obj.fps + 'fps_' + obj.frameCount + 'f_' + obj.ledCount + 'Leds.json';
+
+  if (window.showSaveFilePicker) {
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName,
+        types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }]
+      });
+      const writable = await handle.createWritable();
+      await writable.write(json);
+      await writable.close();
+      return;
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+    }
+  }
+
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = suggestedName;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ─── Tabs ─────────────────────────────────────────────────────────────────────
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => {
+    t.classList.toggle('active', t.getAttribute('onclick') === `switchTab('${name}')`);
+  });
+  document.querySelectorAll('.tab-content').forEach(c => {
+    c.classList.toggle('active', c.id === 'tab-' + name);
+  });
+}
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+function updateVal(id, val) {
+  document.getElementById(id).textContent = val;
+}
+
+// ─── Layer Compositor ────────────────────────────────────────────────────────
+
+// Namespace all SVG IDs within a layer to prevent gradient ID collisions when
+// multiple SVGs are rendered into the same document context.
+function nssvg(svg, id) {
+  const p = 'l' + id;
+  return svg
+    .replace(/\bid="([^"]+)"/g, `id="${p}__$1"`)
+    .replace(/url\(#([^)]+)\)/g, `url(#${p}__$1)`)
+    .replace(/(xlink:href|href)="#([^"]+)"/g, `$1="#${p}__$2"`);
+}
+
+// Scale all dur="Xs" animation durations in an SVG by 1/speed.
+function applyLayerSpeed(svgText, speed) {
+  if (speed === 1.0) return svgText;
+  return svgText.replace(/\bdur="([\d.]+)s"/g, (_, d) =>
+    `dur="${Math.round(parseFloat(d) / speed * 1000) / 1000}s"`);
+}
+
+// Compute the capture duration for multi-layer mode: longest per-layer cycle
+// (each layer's raw SVG cycle divided by its speed multiplier), rounded to 2dp.
+function getLayersCycleDuration() {
+  let maxCycle = null;
+  layers.forEach(layer => {
+    if (!layer.enabled) return;
+    const raw = getSvgCycleDuration(layer.svgText);
+    if (raw === null) return;
+    const adjusted = raw / (layer.speed || 1.0);
+    if (maxCycle === null || adjusted > maxCycle) maxCycle = adjusted;
+  });
+  return maxCycle;
+}
+
+// Update the duration slider/input to match the current mode's animation cycle.
+function syncCaptureDuration() {
+  const cycle = layerMode ? getLayersCycleDuration() : getSvgCycleDuration(currentSvgText);
+  if (cycle === null) return;
+  const slider = document.getElementById('durSlider');
+  if (cycle > parseFloat(slider.max)) slider.max = cycle;
+  slider.value = cycle;
+  document.getElementById('durVal').value = cycle;
+}
+
+// Toggle between single-layer and multi-layer mode.
+function setLayerMode(multi) {
+  layerMode = multi;
+  document.getElementById('modeBtnSingle').classList.toggle('active', !multi);
+  document.getElementById('modeBtnMulti').classList.toggle('active', multi);
+  document.getElementById('layerPanel').style.display = multi ? '' : 'none';
+  document.getElementById('btnExport').style.display = multi ? 'none' : '';
+  document.getElementById('btnExportLayers').style.display = multi ? '' : 'none';
+  document.getElementById('singleLayerPresetPanel').style.display = multi ? 'none' : '';
+  document.getElementById('svgPreviewImg').style.display = multi ? 'none' : '';
+  document.getElementById('layerCompositePreview').style.display = multi ? '' : 'none';
+  if (multi) updateLayerCompositePreview();
+
+  if (multi && layers.length === 0) {
+    // Seed with two layers: background + overlay
+    addLayer(PRESETS.blueBackground, 'Blue Background', 'blueBackground');
+    addLayer(PRESETS.blueStreakOverlay, 'Blue Streak Overlay', 'blueStreakOverlay');
+  }
+
+  document.getElementById('statTotalLabel').textContent = multi ? 'Frames/Layer' : 'Total Frames';
+
+  // Clear any captured frames from the previous mode
+  capturedFrames = [];
+  perLayerCaptured = [];
+  document.getElementById('btnExport').disabled = true;
+  document.getElementById('btnExportLayers').disabled = true;
+  document.getElementById('statTotal').textContent = '--';
+  document.getElementById('statKb').textContent = '--';
+  document.getElementById('statFrame').textContent = '--';
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('frameCounter').textContent = 'No frames captured';
+  document.getElementById('statusDot').className = 'status-dot';
+
+  syncCaptureDuration();
+}
+
+// Add a new layer (optionally pre-loaded with SVG text and label).
+function addLayer(svgText, label, presetKey) {
+  const idx = layers.length;
+  const raw = svgText || PRESETS.blueStreak;
+  const target = getRescaleTarget();
+  const layer = {
+    rawSvgText: raw,
+    svgText: target ? rescaleSvgToWidth(raw, target) : raw,
+    blobUrl: null,
+    previewImg: null,
+    opacity: 1.0,
+    speed: 1.0,
+    label: label || ('Layer ' + (idx + 1)),
+    presetKey: presetKey || 'blueBackground',
+    enabled: true,
+    blend: 'normal'
+  };
+  layers.push(layer);
+  _initLayerImg(idx);
+  renderLayerList();
+  syncCaptureDuration();
+}
+
+// Remove a layer by index.
+function removeLayer(i) {
+  const layer = layers[i];
+  if (layer.blobUrl) URL.revokeObjectURL(layer.blobUrl);
+  if (layer.previewImg && layer.previewImg.parentNode) {
+    layer.previewImg.parentNode.removeChild(layer.previewImg);
+  }
+  layers.splice(i, 1);
+  renderLayerList();
+  syncCaptureDuration();
+}
+
+// Create / refresh the hidden preview img for a layer.
+function _initLayerImg(i) {
+  const layer = layers[i];
+  if (layer.blobUrl) URL.revokeObjectURL(layer.blobUrl);
+  const processed = applyLayerSpeed(nssvg(layer.svgText, i), layer.speed);
+  const blob = new Blob([processed], { type: 'image/svg+xml;charset=utf-8' });
+  layer.blobUrl = URL.createObjectURL(blob);
+  if (!layer.previewImg) {
+    layer.previewImg = new Image();
+    // Must be DOM-attached for SMIL animations to run (detached images freeze).
+    document.getElementById('layerImgContainer').appendChild(layer.previewImg);
+  }
+  layer.previewImg.onload = () => { if (layerMode) updateLayerCompositePreview(); };
+  layer.previewImg.src = layer.blobUrl;
+}
+
+// Apply new SVG text to a layer (e.g. when a preset is chosen in the layer UI).
+function applyLayerSvg(i, presetKey) {
+  layers[i].presetKey = presetKey;
+  layers[i].svgText = PRESETS[presetKey];
+  _initLayerImg(i);
+  syncCaptureDuration();
+}
+
+// Set layer opacity from slider (0–100 → 0–1).
+function setLayerOpacity(i, val) {
+  layers[i].opacity = parseInt(val) / 100;
+  if (layerMode) updateLayerCompositePreview();
+}
+
+// Set layer speed from slider (10–400 → 0.1–4.0).
+function setLayerSpeed(i, val) {
+  layers[i].speed = parseInt(val) / 100;
+  _initLayerImg(i);
+  syncCaptureDuration();
+}
+
+// Toggle layer enabled state.
+function setLayerEnabled(i) {
+  layers[i].enabled = !layers[i].enabled;
+  renderLayerList();
+  syncCaptureDuration();
+}
+
+// Set layer blend mode.
+function setLayerBlend(i, mode) {
+  layers[i].blend = mode;
+  if (layerMode) updateLayerCompositePreview();
+}
+
+// Move layer up (d=-1) or down (d=1).
+function moveLayer(i, d) {
+  const j = i + d;
+  if (j < 0 || j >= layers.length) return;
+  [layers[i], layers[j]] = [layers[j], layers[i]];
+  renderLayerList();
+}
+
+// Open the SVG edit modal for a layer.
+let _editLayerIdx = -1;
+function openLayerEdit(i) {
+  _editLayerIdx = i;
+  document.getElementById('layerEditModalTitle').textContent = 'EDIT SVG — ' + layers[i].label;
+  document.getElementById('layerEditTextarea').value = layers[i].svgText;
+  document.querySelectorAll('.modal-preset-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('layerEditModal').classList.add('open');
+}
+
+function closeLayerEdit() {
+  document.getElementById('layerEditModal').classList.remove('open');
+  _editLayerIdx = -1;
+}
+
+function applyLayerEdit() {
+  if (_editLayerIdx < 0) return;
+  const text = document.getElementById('layerEditTextarea').value.trim();
+  if (text) {
+    const target = getRescaleTarget();
+    layers[_editLayerIdx].rawSvgText = text;
+    layers[_editLayerIdx].svgText = target ? rescaleSvgToWidth(text, target) : text;
+    layers[_editLayerIdx].presetKey = null;
+    _initLayerImg(_editLayerIdx);
+    syncCaptureDuration();
+  }
+  closeLayerEdit();
+}
+
+function modalLoadPreset(key) {
+  document.getElementById('layerEditTextarea').value = PRESETS[key];
+  document.querySelectorAll('.modal-preset-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+// Render the layer list UI into #layerList.
+function renderLayerList() {
+  const container = document.getElementById('layerList');
+  if (layers.length === 0) {
+    container.innerHTML = '<div style="font-size:10px;color:var(--dim);padding:4px 0;">No layers. Click + Add Layer.</div>';
+    return;
+  }
+
+  const ACCENTS = ['#00c8ff','#ff6600','#44ffaa','#ffbb33','#cc44ff','#ff9944'];
+
+  let html = '';
+  layers.forEach((layer, i) => {
+    const opPct = Math.round(layer.opacity * 100);
+    const spPct = Math.round(layer.speed * 100);
+    const accent = ACCENTS[i % ACCENTS.length];
+    const dotStyle = layer.enabled
+      ? `background:${accent};box-shadow:0 0 8px ${accent}99`
+      : 'background:#151530';
+    html += `
+    <div class="layer-strip${layer.enabled ? ' active' : ''}" id="layerStrip_${i}">
+      <div class="layer-header">
+        <div class="layer-enable-dot" style="${dotStyle}" onclick="setLayerEnabled(${i})" title="${layer.enabled ? 'Disable' : 'Enable'} layer"></div>
+        <span class="layer-num">${i + 1}</span>
+        <span class="layer-name">${layer.label}</span>
+        <button class="layer-move-btn" onclick="moveLayer(${i},-1)" ${i === 0 ? 'disabled' : ''} title="Move up">↑</button>
+        <button class="layer-move-btn" onclick="moveLayer(${i},1)" ${i === layers.length - 1 ? 'disabled' : ''} title="Move down">↓</button>
+        <button class="layer-edit-btn" onclick="openLayerEdit(${i})" title="Edit SVG">✎</button>
+        <button class="btn-layer-remove" onclick="removeLayer(${i})" title="Remove layer">&times;</button>
+      </div>
+      <div class="layer-body">
+        <div class="cp-row">
+          <span class="cp-label">Opacity</span>
+          <input type="range" style="flex:1;" min="0" max="100" value="${opPct}" id="layerOpSlider_${i}"
+            oninput="setLayerOpacity(${i},this.value);document.getElementById('layerOpVal_${i}').value=this.value">
+          <input type="number" class="val" id="layerOpVal_${i}" value="${opPct}" min="0" max="100" step="1"
+            oninput="setLayerOpacity(${i},this.value);document.getElementById('layerOpSlider_${i}').value=this.value">
+        </div>
+        <div class="cp-row">
+          <span class="cp-label">Speed</span>
+          <input type="range" style="flex:1;" min="10" max="400" value="${spPct}" id="layerSpSlider_${i}"
+            oninput="setLayerSpeed(${i},this.value);document.getElementById('layerSpVal_${i}').value=(this.value/100).toFixed(1)">
+          <input type="number" class="val" id="layerSpVal_${i}" value="${layer.speed.toFixed(1)}" min="0.1" max="4" step="0.1"
+            oninput="setLayerSpeed(${i},Math.round(this.value*100));document.getElementById('layerSpSlider_${i}').value=Math.round(this.value*100)">
+        </div>
+      </div>
+    </div>`;
+  });
+  container.innerHTML = html;
+  if (layerMode) updateLayerCompositePreview();
+}
+
+// Rebuild the visual composite preview panel from the current layer stack.
+function updateLayerCompositePreview() {
+  const container = document.getElementById('layerCompositePreview');
+  if (!container) return;
+  container.innerHTML = '';
+  layers.forEach((layer) => {
+    if (!layer.enabled || !layer.previewImg) return;
+    const img = document.createElement('img');
+    img.src = layer.previewImg.src;
+    // Normal (LERP) blend matches FB_LedLayerBlend on the PLC.
+    img.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;object-fit:fill;opacity:' + layer.opacity;
+    container.appendChild(img);
+  });
+  // Set height from the first layer img natural dimensions
+  const first = layers.find(l => l.enabled && l.previewImg);
+  if (first && first.previewImg.naturalHeight) {
+    const aspect = first.previewImg.naturalWidth / first.previewImg.naturalHeight;
+    container.style.height = Math.min(120, Math.round(container.offsetWidth / aspect)) + 'px';
+  } else {
+    container.style.height = '80px';
+  }
+}
+
+// LERP-composite all layers bottom-to-top at time t.
+// Returns a Uint8ClampedArray (ledCount × 4 RGBA bytes).
+async function compositeLayersAtTime(layerSvgStrings, t) {
+  const n = ledCount;
+  // accum holds the running RGBA composite (floating point)
+  const accumR = new Float32Array(n);
+  const accumG = new Float32Array(n);
+  const accumB = new Float32Array(n);
+  const accumA = new Float32Array(n);
+
+  for (let li = 0; li < layerSvgStrings.length; li++) {
+    const layer = layers[li];
+    if (!layer.enabled) continue;
+    const raw = await svgAtTimeToBitmap(layerSvgStrings[li], t);
+    if (!raw) continue;
+
+    const w = layer.opacity;
+    for (let i = 0; i < n; i++) {
+      const base = i * 4;
+      const pixAlpha = raw[base + 3] / 255;
+      const lr = raw[base], lg = raw[base + 1], lb = raw[base + 2];
+      const eff = w * pixAlpha;
+      if (layer.blend === 'screen') {
+        accumR[i] = 255 * (1 - (1 - accumR[i]/255) * (1 - eff*lr/255));
+        accumG[i] = 255 * (1 - (1 - accumG[i]/255) * (1 - eff*lg/255));
+        accumB[i] = 255 * (1 - (1 - accumB[i]/255) * (1 - eff*lb/255));
+      } else if (layer.blend === 'lighten') {
+        accumR[i] = Math.max(accumR[i], eff*lr);
+        accumG[i] = Math.max(accumG[i], eff*lg);
+        accumB[i] = Math.max(accumB[i], eff*lb);
+      } else if (layer.blend === 'multiply') {
+        accumR[i] = (accumR[i]/255) * (eff*lr);
+        accumG[i] = (accumG[i]/255) * (eff*lg);
+        accumB[i] = (accumB[i]/255) * (eff*lb);
+      } else if (layer.blend === 'overlay') {
+        const blend1ch = (a, b) => a < 128 ? 2*a*b/255 : 255 - 2*(255-a)*(255-b)/255;
+        accumR[i] = accumR[i] * (1-eff) + blend1ch(accumR[i], lr) * eff;
+        accumG[i] = accumG[i] * (1-eff) + blend1ch(accumG[i], lg) * eff;
+        accumB[i] = accumB[i] * (1-eff) + blend1ch(accumB[i], lb) * eff;
+      } else if (layer.blend === 'difference') {
+        accumR[i] = Math.abs(accumR[i] - eff*lr);
+        accumG[i] = Math.abs(accumG[i] - eff*lg);
+        accumB[i] = Math.abs(accumB[i] - eff*lb);
+      } else {
+        accumR[i] = accumR[i] * (1 - eff) + lr * eff;
+        accumG[i] = accumG[i] * (1 - eff) + lg * eff;
+        accumB[i] = accumB[i] * (1 - eff) + lb * eff;
+      }
+      accumA[i] = Math.min(1, accumA[i] + eff);
+    }
+  }
+
+  const out = new Uint8ClampedArray(n * 4);
+  for (let i = 0; i < n; i++) {
+    const base = i * 4;
+    out[base]     = accumR[i];
+    out[base + 1] = accumG[i];
+    out[base + 2] = accumB[i];
+    out[base + 3] = Math.round(accumA[i] * 255);
+  }
+  return out;
+}
+
+// Composite all layers from their live <img> elements (for live preview).
+function compositeLayersLive() {
+  const n = ledCount;
+  const accumR = new Float32Array(n);
+  const accumG = new Float32Array(n);
+  const accumB = new Float32Array(n);
+
+  // Temporary 1-px canvas for reading each layer
+  const tmpCanvas = document.createElement('canvas');
+  tmpCanvas.width = n; tmpCanvas.height = 1;
+  const tmpCtx = tmpCanvas.getContext('2d', { willReadFrequently: true });
+
+  for (let li = 0; li < layers.length; li++) {
+    const layer = layers[li];
+    if (!layer.enabled) continue;
+    if (!layer.previewImg || !layer.previewImg.src) continue;
+    try {
+      tmpCtx.clearRect(0, 0, n, 1);
+      tmpCtx.drawImage(layer.previewImg, 0, 0, n, 1);
+      const raw = tmpCtx.getImageData(0, 0, n, 1).data;
+      const w = layer.opacity;
+      for (let i = 0; i < n; i++) {
+        const base = i * 4;
+        const pixAlpha = raw[base + 3] / 255;
+        const lr = raw[base], lg = raw[base + 1], lb = raw[base + 2];
+        const eff = w * pixAlpha;
+        if (layer.blend === 'screen') {
+          accumR[i] = 255 * (1 - (1 - accumR[i]/255) * (1 - eff*lr/255));
+          accumG[i] = 255 * (1 - (1 - accumG[i]/255) * (1 - eff*lg/255));
+          accumB[i] = 255 * (1 - (1 - accumB[i]/255) * (1 - eff*lb/255));
+        } else if (layer.blend === 'lighten') {
+          accumR[i] = Math.max(accumR[i], eff*lr);
+          accumG[i] = Math.max(accumG[i], eff*lg);
+          accumB[i] = Math.max(accumB[i], eff*lb);
+        } else if (layer.blend === 'multiply') {
+          accumR[i] = (accumR[i]/255) * (eff*lr);
+          accumG[i] = (accumG[i]/255) * (eff*lg);
+          accumB[i] = (accumB[i]/255) * (eff*lb);
+        } else if (layer.blend === 'overlay') {
+          const blend1ch = (a, b) => a < 128 ? 2*a*b/255 : 255 - 2*(255-a)*(255-b)/255;
+          accumR[i] = accumR[i] * (1-eff) + blend1ch(accumR[i], lr) * eff;
+          accumG[i] = accumG[i] * (1-eff) + blend1ch(accumG[i], lg) * eff;
+          accumB[i] = accumB[i] * (1-eff) + blend1ch(accumB[i], lb) * eff;
+        } else if (layer.blend === 'difference') {
+          accumR[i] = Math.abs(accumR[i] - eff*lr);
+          accumG[i] = Math.abs(accumG[i] - eff*lg);
+          accumB[i] = Math.abs(accumB[i] - eff*lb);
+        } else {
+          // normal — alpha LERP
+          accumR[i] = accumR[i] * (1 - eff) + lr * eff;
+          accumG[i] = accumG[i] * (1 - eff) + lg * eff;
+          accumB[i] = accumB[i] * (1 - eff) + lb * eff;
+        }
+      }
+    } catch(e) { /* tainted canvas — skip layer */ }
+  }
+
+  const out = new Uint8ClampedArray(n * 4);
+  for (let i = 0; i < n; i++) {
+    const base = i * 4;
+    out[base]     = accumR[i];
+    out[base + 1] = accumG[i];
+    out[base + 2] = accumB[i];
+    out[base + 3] = 255;
+  }
+  return out;
+}
+
+// Export each layer's captured frames as a separate JSON file.
+async function exportPerLayerFrames() {
+  if (!perLayerCaptured.length) return;
+  const fps = parseInt(document.getElementById('fpsSlider').value);
+  for (let li = 0; li < perLayerCaptured.length; li++) {
+    const frames = perLayerCaptured[li];
+    if (!frames || !frames.length) continue;
+    const obj = {
+      layerIndex: li,
+      ledCount,
+      fps,
+      frameCount: frames.length,
+      rgbwMode: document.getElementById('rgbwMode').value,
+      frames
+    };
+    const json = JSON.stringify(obj);
+    const suggestedName = 'layer' + li + '_led_frames_' + fps + 'fps_' + frames.length + 'f_' + ledCount + 'Leds.json';
+
+    if (window.showSaveFilePicker) {
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName,
+          types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }]
+        });
+        const writable = await handle.createWritable();
+        await writable.write(json);
+        await writable.close();
+      } catch (e) {
+        if (e.name !== 'AbortError') {
+          // Picker failed for non-user-cancel reason — fall back to blob download
+          const blob = new Blob([json], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = suggestedName; a.click();
+          URL.revokeObjectURL(url);
+        }
+      }
+    } else {
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = suggestedName; a.click();
+      URL.revokeObjectURL(url);
+    }
+  }
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+
+loadPreset('blueStreak');
+</script>
+</body>
+</html>

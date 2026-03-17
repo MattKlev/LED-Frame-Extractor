@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 60" width="600" height="60" style="background:#000">
+  <!-- LED count is set by the width attribute. The tool rescales automatically on load. -->
+  <!--
+    BreathingRGB: three zones (red, green, blue) each breathing at different phases.
+    Each zone is its own layer with an offset animation so they never all peak at once.
+    Combined cycle: 3s (all three drift in and out of sync).
+  -->
+  <defs>
+    <linearGradient id="zone-red" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#ff0000" stop-opacity="1"/>
+      <stop offset="50%"  stop-color="#ff0000" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="zone-green" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#000000" stop-opacity="0"/>
+      <stop offset="25%"  stop-color="#00ff44" stop-opacity="0.6"/>
+      <stop offset="50%"  stop-color="#00ff44" stop-opacity="1"/>
+      <stop offset="75%"  stop-color="#00ff44" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="zone-blue" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#000000" stop-opacity="0"/>
+      <stop offset="50%"  stop-color="#0055ff" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#0055ff" stop-opacity="1"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="600" height="60" fill="#000"/>
+
+  <!-- Red zone — left third, phase 0 -->
+  <rect x="0" y="0" width="600" height="60" fill="url(#zone-red)">
+    <animate attributeName="opacity"
+      values="0.05; 1; 0.05"
+      dur="3s"
+      begin="0s"
+      repeatCount="indefinite"
+      calcMode="spline"
+      keySplines="0.4 0 0.6 1; 0.4 0 0.6 1"/>
+  </rect>
+
+  <!-- Green zone — center, phase offset 1s -->
+  <rect x="0" y="0" width="600" height="60" fill="url(#zone-green)">
+    <animate attributeName="opacity"
+      values="0.05; 1; 0.05"
+      dur="3s"
+      begin="-1s"
+      repeatCount="indefinite"
+      calcMode="spline"
+      keySplines="0.4 0 0.6 1; 0.4 0 0.6 1"/>
+  </rect>
+
+  <!-- Blue zone — right third, phase offset 2s -->
+  <rect x="0" y="0" width="600" height="60" fill="url(#zone-blue)">
+    <animate attributeName="opacity"
+      values="0.05; 1; 0.05"
+      dur="3s"
+      begin="-2s"
+      repeatCount="indefinite"
+      calcMode="spline"
+      keySplines="0.4 0 0.6 1; 0.4 0 0.6 1"/>
+  </rect>
+</svg>

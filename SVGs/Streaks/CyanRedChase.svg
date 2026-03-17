@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 60" width="600" height="60" style="background:#000">
+  <!-- LED count is set by the width attribute. The tool rescales automatically on load. -->
+  <!--
+    CyanRedChase: a red streak chases a cyan streak, both scrolling right.
+    Red is faster (0.8s) and narrower — it catches and passes the cyan every cycle.
+    Widths chosen so red visually overtakes cyan on each lap.
+  -->
+  <defs>
+    <linearGradient id="streak-cyan" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#003333" stop-opacity="0"/>
+      <stop offset="25%"  stop-color="#00aaaa" stop-opacity="0.5"/>
+      <stop offset="50%"  stop-color="#00ffff" stop-opacity="1"/>
+      <stop offset="75%"  stop-color="#00aaaa" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#003333" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="streak-red2" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#330000" stop-opacity="0"/>
+      <stop offset="30%"  stop-color="#cc2200" stop-opacity="0.5"/>
+      <stop offset="50%"  stop-color="#ff4400" stop-opacity="1"/>
+      <stop offset="70%"  stop-color="#cc2200" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#330000" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="clip">
+      <rect x="0" y="0" width="600" height="60"/>
+    </clipPath>
+  </defs>
+
+  <rect x="0" y="0" width="600" height="60" fill="#020508"/>
+
+  <!-- Cyan streak — wide, slower (1.4s) -->
+  <g clip-path="url(#clip)">
+    <rect x="-240" y="0" width="40%" height="60" fill="url(#streak-cyan)">
+      <animateTransform attributeName="transform" type="translate"
+        from="0 0" to="840 0"
+        dur="1.4s" repeatCount="indefinite"/>
+    </rect>
+  </g>
+
+  <!-- Red streak — narrow, faster (0.8s) -->
+  <g clip-path="url(#clip)">
+    <rect x="-120" y="0" width="20%" height="60" fill="url(#streak-red2)">
+      <animateTransform attributeName="transform" type="translate"
+        from="0 0" to="720 0"
+        dur="0.8s" repeatCount="indefinite"/>
+    </rect>
+  </g>
+</svg>

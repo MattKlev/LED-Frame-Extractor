@@ -1,0 +1,94 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="PRG_Example_5" Id="{c3d4e5f6-0005-0005-0005-000000000005}" SpecialFunc="None">
+    <Declaration><![CDATA[// Example 5: BlueBackground + BlueStreakOverlay — dual-layer LERP blend
+
+//
+
+// Layer A: static dark-blue background (BlueBackground JSON)
+
+// Layer B: animated white/cyan streak overlay (BlueStreakOverlay JSON)
+
+//
+
+// nOpacityA / nOpacityB control each layer's opacity at runtime (0.0–1.0).
+
+// nSpeedA  / nSpeedB  control each layer's playback speed independently.
+
+//
+
+// Deploy both JSON files to %TC_BOOTPRJPATH% before activating this example.
+PROGRAM PRG_Example_5
+VAR
+	fbLoaderA	 : FB_LedFileLoader; // BlueBackground
+	fbLoaderB	 : FB_LedFileLoader; // BlueStreakOverlay
+	fbPlayerA	 : FB_LedPlayer;
+	fbPlayerB	 : FB_LedPlayer;
+	fbBlend		 : FB_LedLayerBlend;
+	fbBrightness : FB_LedBrightness;
+
+	// Runtime-tweakable opacity and speed controls (adjust in Watch window)
+	nOpacityA : REAL := 1.0; // 0.0 = invisible, 1.0 = fully opaque
+	nOpacityB : REAL := 1.0;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// ── Load both layers ────────────────────────────────────────────────────────
+
+fbLoaderA(
+	Execute  := TRUE,
+	FilePath := '%TC_BOOTPRJPATH%BlueBackground_led_frames_60fps_180f_60Leds.json');
+
+fbLoaderB(
+	Execute  := TRUE,
+	FilePath := '%TC_BOOTPRJPATH%BlueStreakOverlay_led_frames_60fps_180f_60Leds.json');
+
+// ── Advance both players ─────────────────────────────────────────────────────
+
+fbPlayerA(
+	Enable       := fbLoaderA.bDone,
+	pSharedStrip := GVL.Ch1EL2574.pStrip,
+	StripOffset  := 0,
+	pFrames      := fbLoaderA.pFrames,
+	LedCount     := fbLoaderA.LedCount,
+	FrameCount   := fbLoaderA.FrameCount,
+	Fps          := fbLoaderA.Fps,
+	Speed        := 1);
+
+fbPlayerB(
+	Enable       := fbLoaderB.bDone,
+	pSharedStrip := GVL.Ch1EL2574.pStrip,
+	StripOffset  := 0,
+	pFrames      := fbLoaderB.pFrames,
+	LedCount     := fbLoaderB.LedCount,
+	FrameCount   := fbLoaderB.FrameCount,
+	Fps          := fbLoaderB.Fps,
+	Speed        := GVL.MasterSpeed);
+
+// ── Blend both layers → write to shared strip ────────────────────────────────
+
+fbBlend(
+	fbLoaderA    := fbLoaderA,
+	fbPlayerA    := fbPlayerA,
+	fbLoaderB    := fbLoaderB,
+	fbPlayerB    := fbPlayerB,
+	OpacityA     := nOpacityA,
+	OpacityB     := nOpacityB,
+	pSharedStrip := GVL.Ch1EL2574.pStrip,
+	StripOffset  := 0);
+	
+	
+// ── Brightness	
+fbBrightness(
+		pSharedStrip := GVL.Ch1EL2574.pStrip,
+		StripOffset  := 0,
+		LedCount     := GVL.Ch1EL2574.PixelCount,
+		Brightness   := GVL.MasterBrightness);
+		
+		
+IF fbLoaderA.bDone AND fbLoaderB.bDone THEN
+	GVL.Ch1EL2574.TrySend();
+END_IF
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

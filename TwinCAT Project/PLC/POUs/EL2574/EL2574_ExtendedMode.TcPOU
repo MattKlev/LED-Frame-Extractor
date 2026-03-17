@@ -1,0 +1,171 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="EL2574_ExtendedMode" Id="{17c299d0-1620-4ec2-a0df-5d122f9c52a3}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK EL2574_ExtendedMode
+VAR
+	pdo				: ST_EL2574_ExtendedMode;
+	segmentCount	: USINT;
+	currentSegment	: USINT;
+	pPixels			: PVOID;
+	state			: (IDLE,
+		SEND_SEGMENT,
+		TRIGGER_FRAME_SEND,
+		WAIT_FOR_FRAME_SEND_COMPLETE,
+		ERROR);
+	_pixelCount        : UDINT;   // physical LED count passed to FB_Init
+	_pixelCountPadded  : UDINT;   // rounded up to next multiple of 8 for TrySend
+
+	// Strip working buffer — allocated once in FB_Init, sized to _pixelCountPadded.
+	// Pass pStrip to FB_LedPlayer and then to TrySend each cycle.
+	fbMemMan  : FB_DynMem_Manager;
+	fbBuf     : FB_DynMem_Buffer(ipMemMan := fbMemMan);
+	_pStrip   : POINTER TO U_Pixel;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="CyclicCall" Id="{02160b27-b43c-4d05-b124-d8397991643d}">
+      <Declaration><![CDATA[METHOD PUBLIC CyclicCall
+VAR
+	pSegment : POINTER TO UDINT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE state OF
+
+	IDLE : RETURN;
+	ERROR : RETURN;
+
+	SEND_SEGMENT :
+
+		pSegment := pPixels + (currentSegment * 8 * SIZEOF(UDINT));
+
+		pdo.Out.Index      := currentSegment;
+		pdo.Out.Segment[0] := pSegment[0];
+		pdo.Out.Segment[1] := pSegment[1];
+		pdo.Out.Segment[2] := pSegment[2];
+		pdo.Out.Segment[3] := pSegment[3];
+		pdo.Out.Segment[4] := pSegment[4];
+		pdo.Out.Segment[5] := pSegment[5];
+		pdo.Out.Segment[6] := pSegment[6];
+		pdo.Out.Segment[7] := pSegment[7];
+		pdo.Out.Write   := TRUE;
+		pdo.Out.Execute := NOT pdo.Out.Execute;
+
+		currentSegment := currentSegment + 1;
+
+		IF currentSegment = segmentCount THEN
+			state := TRIGGER_FRAME_SEND;
+		END_IF
+
+	TRIGGER_FRAME_SEND :
+
+		pdo.Out.Write   := FALSE;
+		pdo.Out.Update  := TRUE;
+		pdo.Out.Send    := TRUE;
+		pdo.Out.Execute := NOT pdo.Out.Execute;
+
+		state := WAIT_FOR_FRAME_SEND_COMPLETE;
+
+	WAIT_FOR_FRAME_SEND_COMPLETE:
+
+		IF NOT pdo.In.Busy THEN
+			pdo.Out.Update := FALSE;
+			pdo.Out.Send   := FALSE;
+			state := IDLE;
+		END_IF
+
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="FB_Init" Id="{c9300b68-72ef-448b-be7b-ea1a928f4777}">
+      <Declaration><![CDATA[//FB_Init is always available implicitly and it is used primarily for initialization.
+//The return value is not evaluated. For a specific influence, you can also declare the
+//methods explicitly and provide additional code there with the standard initialization
+//code. You can evaluate the return value.
+METHOD FB_Init: BOOL
+VAR_INPUT
+    bInitRetains: BOOL; // TRUE: the retain variables are initialized (reset warm / reset cold)
+    bInCopyCode: BOOL;  // TRUE: the instance will be copied to the copy code afterward (online change) 
+	pixelCount   : UDINT;  
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[_pixelCount       := pixelCount;
+_pixelCountPadded := (pixelCount + 7) AND (NOT 7);
+
+fbBuf.CreateBuffer(nSize := _pixelCountPadded * SIZEOF(U_Pixel), bReset := TRUE);
+_pStrip := fbBuf.pBuffer;]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="HasError" Id="{8acd112e-f0c0-40d0-a854-e2df53949864}">
+      <Declaration><![CDATA[PROPERTY PUBLIC HasError : BOOL]]></Declaration>
+      <Get Name="Get" Id="{38035eb0-68c1-45ab-a45f-660f75d215bf}">
+        <Declaration><![CDATA[VAR
+END_VAR
+]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[HasError := state = ERROR;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="IsBusy" Id="{13cc40cb-795f-4243-8647-a2be481b7971}">
+      <Declaration><![CDATA[PROPERTY PUBLIC IsBusy : BOOL]]></Declaration>
+      <Get Name="Get" Id="{cf86f569-b3d9-4d85-b515-1af5d460602d}">
+        <Declaration><![CDATA[VAR
+END_VAR
+]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[IsBusy := NOT (state = IDLE OR_ELSE state = ERROR);]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="PixelCount" Id="{0e595df0-1432-4621-a7ca-db17490059eb}">
+      <Declaration><![CDATA[PROPERTY PUBLIC PixelCount : UDINT]]></Declaration>
+      <Get Name="Get" Id="{d1cd768a-326c-4650-91ea-ff2c3c251d69}">
+        <Declaration><![CDATA[VAR
+END_VAR
+]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[PixelCount:=_pixelCount;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="pStrip" Id="{a1000001-0000-0000-0000-000000000001}">
+      <Declaration><![CDATA[// Pointer to the hardware-sized strip working buffer (_pixelCountPadded entries).
+// Pass to FB_LedPlayer (pSharedStrip) and then back to TrySend each cycle.
+PROPERTY PUBLIC pStrip : POINTER TO U_Pixel]]></Declaration>
+      <Get Name="Get" Id="{a1000001-0000-0000-0000-000000000002}">
+        <Declaration><![CDATA[VAR
+END_VAR
+]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[pStrip := _pStrip;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="TrySend" Id="{4284f2bf-e030-4882-be34-703ce1d66ede}">
+      <Declaration><![CDATA[METHOD PUBLIC TrySend : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF IsBusy THEN
+	RETURN;
+END_IF
+
+IF _pStrip = 0 OR _pixelCountPadded = 0 THEN
+	RETURN;
+END_IF
+
+THIS^.pPixels        := _pStrip;
+THIS^.segmentCount   := UDINT_TO_USINT(_pixelCountPadded / 8);
+THIS^.currentSegment := 0;
+
+pdo.Out.Write   := FALSE;
+pdo.Out.Update  := FALSE;
+pdo.Out.Send    := FALSE;
+
+state := SEND_SEGMENT;
+TrySend := TRUE;]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

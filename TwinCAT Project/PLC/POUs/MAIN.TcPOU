@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="MAIN" Id="{eb80ef9f-c517-4051-aae5-6499b070981e}" SpecialFunc="None">
+    <Declaration><![CDATA[PROGRAM MAIN
+VAR
+	// ── Example select ────────────────────────────────────────────────────
+
+	// 1 = OrangeStreak              — full 60-LED strip
+
+	// 2 = BlueStreak                — full 60-LED strip
+
+	// 3 = PurpleCollision           — full 60-LED strip
+
+	// 4 = BlueStreak (LEDs 0–29) + GlowingOrangeScrollDual (LEDs 30–59)
+
+	// 5 = BlueBackground + BlueStreakOverlay — dual-layer LERP blend
+	Example : UINT := 1;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[CASE Example OF
+	1: PRG_Example_1();
+	2: PRG_Example_2();
+	3: PRG_Example_3();
+	4: PRG_Example_4();
+	5: PRG_Example_5();
+END_CASE
+
+GVL.Ch1EL2574.CyclicCall();
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

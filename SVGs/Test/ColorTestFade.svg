@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 60" width="600" height="60">
+  <!-- LED count is set by the width attribute. The tool rescales automatically on load. -->
+  <!--
+    ColorTestFade: same 5-color sequence as ColorTest but with a very brief
+    linear fade (~0.1s) between each color change instead of a hard cut.
+
+    How the fade works
+    ──────────────────
+    calcMode="linear" interpolates smoothly between keyframe values.
+    To hold a color for most of the period and only fade at the end,
+    each color gets THREE keyframes:
+
+      1. Snap on   — at the start of the hold (same value as the end of the previous fade)
+      2. Hold end  — just before the fade begins (color unchanged, nearly a full period later)
+      3. Fade out  — the next color, reached 0.02 × 5s = 0.1s after keyframe 2
+
+    With dur=5s and 5 equal periods, each period = 1s.
+    The fade occupies the last 0.1s of each period (keyTime width = 0.02).
+    The hold occupies the first 0.9s (keyTime width = 0.18).
+
+    Timeline (dur = 5s, each row = one color period):
+      t=0.0s  → RED    snaps on    (keyTime 0.00)
+      t=0.9s  → RED    still holds (keyTime 0.18)
+      t=1.0s  → BLUE   fade completes (keyTime 0.20)  ← 0.1s linear fade red→blue
+      t=1.9s  → BLUE   still holds (keyTime 0.38)
+      t=2.0s  → GREEN  fade completes (keyTime 0.40)
+      t=2.9s  → GREEN  still holds (keyTime 0.58)
+      t=3.0s  → WHITE  fade completes (keyTime 0.60)
+      t=3.9s  → WHITE  still holds (keyTime 0.78)
+      t=4.0s  → BLACK  fade completes (keyTime 0.80)
+      t=4.9s  → BLACK  still holds (keyTime 0.98)
+      t=5.0s  → RED    fade completes / loop (keyTime 1.00)
+  -->
+
+  <rect x="0" y="0" width="100%" height="100%">
+    <animate attributeName="fill"
+      values="   #ff0000; #ff0000; #0000ff;
+                 #0000ff; #0000ff; #00ff00;
+                 #00ff00; #00ff00; #ffffff;
+                 #ffffff; #ffffff; #000000;
+                 #000000; #000000; #ff0000"
+      keyTimes=" 0.00; 0.05; 0.20;
+                 0.20; 0.25; 0.40;
+                 0.40; 0.45; 0.60;
+                 0.60; 0.65; 0.80;
+                 0.80; 0.85; 1.00"
+      dur="10s"
+      repeatCount="indefinite"
+      calcMode="linear"/>
+  </rect>
+</svg>

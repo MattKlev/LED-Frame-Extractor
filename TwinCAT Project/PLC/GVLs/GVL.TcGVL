@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL" Id="{3378dafa-d60c-41a7-a10c-af7c42f4413d}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL
+	// ── Single EL2574 driver (one instance per physical terminal channel) ──
+	Ch1EL2574 : EL2574_ExtendedMode(pixelCount := 60);	
+	
+	// ── Master controls (write in watch window) ──────────────────────────
+	MasterBrightness : REAL := 1.0; // 0.0–2.0, 1.0 = no change
+	MasterSpeed      : REAL := 1.0; // 0.0–2.0, 1.0 = native fps	
+END_VAR]]></Declaration>
+  </GVL>
+</TcPlcObject>

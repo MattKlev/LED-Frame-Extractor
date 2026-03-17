@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="PRG_Example_2" Id="{29754640-52d9-45da-99c3-0bf30c97de0a}" SpecialFunc="None">
+    <Declaration><![CDATA[PROGRAM PRG_Example_2
+VAR
+	fbBlueStreak60       : FB_LedAnimation;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[fbBlueStreak60(
+	FilePath     := '%TC_BOOTPRJPATH%BlueStreakled_frames_30fps_90f_60Leds.json',
+	pSharedStrip := GVL.Ch1EL2574.pStrip,
+	StripOffset  := 0,
+	Speed        := GVL.MasterSpeed,
+	Brightness   := GVL.MasterBrightness);
+
+IF fbBlueStreak60.bReady THEN GVL.Ch1EL2574.TrySend(); END_IF
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="PRG_Example_4" Id="{8deb8d44-5b4a-4bc7-af25-ed53db558add}" SpecialFunc="None">
+    <Declaration><![CDATA[PROGRAM PRG_Example_4
+VAR
+	fbBlueStreak              : FB_LedAnimation; // LEDs  0–29
+	fbGlowingOrangeScrollDual : FB_LedAnimation; // LEDs 30–59
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[fbBlueStreak(
+	FilePath     := '%TC_BOOTPRJPATH%BlueStreakled_frames_30fps_45f_30Leds.json',
+	pSharedStrip := GVL.Ch1EL2574.pStrip,
+	StripOffset  := 0,
+	Speed        := GVL.MasterSpeed,
+	Brightness   := GVL.MasterBrightness);
+
+fbGlowingOrangeScrollDual(
+	FilePath     := '%TC_BOOTPRJPATH%GlowingOrangeScrollDualled_frames_30fps_150f_30Leds.json',
+	pSharedStrip := GVL.Ch1EL2574.pStrip,
+	StripOffset  := 30,
+	Speed        := GVL.MasterSpeed,
+	Brightness   := GVL.MasterBrightness);
+
+IF fbBlueStreak.bReady AND fbGlowingOrangeScrollDual.bReady THEN
+	GVL.Ch1EL2574.TrySend();
+END_IF
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

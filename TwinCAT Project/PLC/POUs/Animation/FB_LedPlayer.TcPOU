@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_LedPlayer" Id="{a1b2c3d4-0002-0002-0002-000000000002}" SpecialFunc="None">
+    <Declaration><![CDATA[// Cycles through a pre-loaded LED animation and writes the current frame
+// into a section of the shared strip buffer.
+//
+// Multiple instances can target different slices of the same strip pointer:
+//   instance A: StripOffset := 0,  LedCount := 30  -> LEDs  0-29
+//   instance B: StripOffset := 30, LedCount := 30  -> LEDs 30-59
+FUNCTION_BLOCK FB_LedPlayer
+VAR_INPUT
+	// Set TRUE to advance playback; FALSE freezes the current frame.
+	Enable : BOOL;
+
+	// Pointer to element [0] of the shared strip buffer.
+	// Writes LedCount pixels starting at StripOffset.
+	pSharedStrip : POINTER TO U_Pixel;
+
+	// Zero-based LED index where this player's section begins.
+	StripOffset : UDINT;
+
+	// Pointer to the flat frame buffer. Frame N starts at pFrames[N * LedCount].
+	pFrames    : POINTER TO U_Pixel;
+	LedCount   : UDINT;
+	FrameCount : UDINT;
+	Fps        : UDINT;
+
+	// Playback speed multiplier. 1.0 = native fps, 0.0 = frozen, 2.0 = double speed.
+	// Negative values play in reverse: -1.0 = native fps backwards.
+	Speed : REAL := 1.0;
+END_VAR
+VAR_OUTPUT
+	CurrentFrame : UDINT;
+END_VAR
+VAR
+	tonFrame      : TON;
+	framePeriodMs : TIME;
+	effectiveFps  : REAL;
+	absEffFps     : REAL;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF pFrames = 0 OR pSharedStrip = 0 OR LedCount = 0 OR FrameCount = 0 THEN
+	RETURN;
+END_IF
+
+// Compute frame period from Fps × |Speed|.
+effectiveFps := UDINT_TO_REAL(Fps) * Speed;
+absEffFps    := ABS(effectiveFps);
+IF absEffFps > 0.0 THEN
+	framePeriodMs := REAL_TO_TIME(1000.0 / absEffFps);
+ELSE
+	framePeriodMs := T#0MS; // Speed = 0: timer never fires → frozen
+END_IF
+
+// Advance or retreat frame index at the target rate.
+IF Enable AND absEffFps > 0.0 THEN
+	tonFrame(IN := TRUE, PT := framePeriodMs);
+	IF tonFrame.Q THEN
+		tonFrame(IN := FALSE);
+		IF effectiveFps >= 0.0 THEN
+			CurrentFrame := (CurrentFrame + 1) MOD FrameCount;
+		ELSE
+			// Reverse: wrap 0 → last frame
+			IF CurrentFrame = 0 THEN
+				CurrentFrame := FrameCount - 1;
+			ELSE
+				CurrentFrame := CurrentFrame - 1;
+			END_IF
+		END_IF
+	END_IF
+ELSE
+	tonFrame(IN := FALSE);
+END_IF
+
+// Copy the current frame row into the strip at StripOffset.
+MEMCPY(
+	destAddr := ADR(pSharedStrip[StripOffset]),
+	srcAddr  := pFrames + ((SIZEOF(U_Pixel) * LedCount) * CurrentFrame),
+	n        := LedCount * SIZEOF(U_Pixel));
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

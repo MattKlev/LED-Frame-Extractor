@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_LedFileLoader" Id="{a1b2c3d4-0001-0001-0001-000000000001}" SpecialFunc="None">
+    <Declaration><![CDATA[// Loads an LED animation JSON file and allocates the frame buffer.
+// Trigger with Execute := TRUE. Poll bDone / bError for completion.
+//
+// After bDone is TRUE, pFrames points to a flat row-major buffer:
+//   frame N starts at pFrames[N * LedCount]
+//
+// Expected JSON schema:
+//   { "ledCount": N, "fps": N, "frameCount": N, "rgbwMode": "...", "frames": [[DWORD,...], ...] }
+FUNCTION_BLOCK FB_LedFileLoader
+VAR_INPUT
+	// Rising edge triggers the async file load and parse.
+	Execute  : BOOL;
+
+	// Full path to the JSON file deployed to the TwinCAT boot folder.
+	FilePath : STRING(255);
+END_VAR
+VAR_OUTPUT
+	bDone       : BOOL;    // TRUE once all buffers are allocated and populated
+	bError      : BOOL;    // TRUE if the file could not be loaded or parsed
+	hrErrorCode : HRESULT;
+
+	LedCount   : UDINT;
+	Fps        : UDINT;
+	FrameCount : UDINT;
+
+	// Dynamically allocated flat frame buffer. Frame N starts at pFrames[N * LedCount].
+	pFrames : POINTER TO U_Pixel;
+END_VAR
+VAR
+	fbMemMan    : FB_DynMem_Manager;
+	fbBufFrames : FB_DynMem_Buffer(ipMemMan := fbMemMan);
+
+	fbJson : FB_JsonDomParser;
+
+	bLoadTriggered : BOOL;
+	bParsed        : BOOL;
+
+	// JSON navigation handles — scratch variables used only during parse
+	jsonRoot     : SJsonValue;
+	jsonFrames   : SJsonValue;
+	jsonFrameArr : SJsonValue;
+	jsonPixel    : SJsonValue;
+	jsonFrameIt  : SJsonAIterator;
+	jsonFrameEnd : SJsonAIterator;
+	jsonPixelIt  : SJsonAIterator;
+	jsonPixelEnd : SJsonAIterator;
+	nFrame       : UDINT;
+	nPixel       : UDINT;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Latch rising edge to kick off the async load.
+IF Execute AND NOT bLoadTriggered AND NOT bDone AND NOT bError THEN
+	bLoadTriggered := TRUE;
+END_IF
+
+// Drive the async load every cycle — LoadDocumentFromFile clears bLoadTriggered when done.
+IF bLoadTriggered AND NOT bParsed THEN
+	fbJson.LoadDocumentFromFile(
+		sFile       := FilePath,
+		bExec       := bLoadTriggered,
+		hrErrorCode => hrErrorCode);
+END_IF
+
+// Parse into the frame buffer once the load completes.
+IF NOT bLoadTriggered AND NOT bParsed AND NOT bError AND Execute THEN
+	bParsed := TRUE;
+
+	jsonRoot := fbJson.GetDocumentRoot();
+
+	LedCount   := LREAL_TO_UDINT(fbJson.GetDouble(fbJson.FindMember(jsonRoot, 'ledCount')));
+	Fps        := LREAL_TO_UDINT(fbJson.GetDouble(fbJson.FindMember(jsonRoot, 'fps')));
+	FrameCount := LREAL_TO_UDINT(fbJson.GetDouble(fbJson.FindMember(jsonRoot, 'frameCount')));
+
+	IF LedCount = 0 OR FrameCount = 0 THEN
+		bError := TRUE;
+		RETURN;
+	END_IF
+
+	// Allocate flat frame buffer: FrameCount × LedCount entries
+	fbBufFrames.CreateBuffer(nSize := FrameCount * LedCount * SIZEOF(U_Pixel), bReset := TRUE);
+	pFrames := fbBufFrames.pBuffer;
+
+	IF pFrames = 0 THEN
+		bError := TRUE;
+		RETURN;
+	END_IF
+
+	// Walk frames[][] and fill pFrames[frame * LedCount + led]
+	jsonFrames   := fbJson.FindMember(jsonRoot, 'frames');
+	jsonFrameIt  := fbJson.ArrayBegin(jsonFrames);
+	jsonFrameEnd := fbJson.ArrayEnd(jsonFrames);
+	nFrame       := 0;
+
+	WHILE jsonFrameIt <> jsonFrameEnd AND nFrame < FrameCount DO
+		jsonFrameArr := fbJson.GetArrayValue(jsonFrameIt);
+		jsonPixelIt  := fbJson.ArrayBegin(jsonFrameArr);
+		jsonPixelEnd := fbJson.ArrayEnd(jsonFrameArr);
+		nPixel       := 0;
+
+		WHILE jsonPixelIt <> jsonPixelEnd AND nPixel < LedCount DO
+			jsonPixel := fbJson.GetArrayValue(jsonPixelIt);
+			// .Element writes the raw DWORD; .Colors reflects R/G/B/W in the watch window
+			pFrames[nFrame * LedCount + nPixel].Element :=
+				LREAL_TO_UDINT(fbJson.GetDouble(jsonPixel));
+			nPixel      := nPixel + 1;
+			jsonPixelIt := fbJson.NextArray(jsonPixelIt);
+		END_WHILE
+
+		nFrame      := nFrame + 1;
+		jsonFrameIt := fbJson.NextArray(jsonFrameIt);
+	END_WHILE
+
+	bDone := TRUE;
+END_IF]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

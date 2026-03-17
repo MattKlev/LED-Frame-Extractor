@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_LedBrightness" Id="{a1b2c3d4-0003-0003-0003-000000000003}" SpecialFunc="None">
+    <Declaration><![CDATA[// Scales the R, G, B channels of every pixel in a strip section by Brightness.
+// W channel is always passed through unchanged.
+// Channels clamp at 255.
+//
+// Pixel layout (EL2574 extended mode): 0xWWBBGGRR
+FUNCTION_BLOCK FB_LedBrightness
+VAR_INPUT
+	// Pointer to element [0] of the shared strip buffer.
+	pSharedStrip : POINTER TO U_Pixel;
+
+	// Zero-based LED index where this section begins.
+	StripOffset : UDINT;
+
+	// Number of LEDs to process.
+	LedCount : UDINT;
+
+	// Brightness multiplier. 1.0 = no change, 0.0 = off. No upper limit — channels clamp at 255.
+	Brightness : REAL := 1.0;
+END_VAR
+VAR
+	i                : UDINT;
+	pPixel           : POINTER TO U_Pixel;
+	scale            : REAL;
+	red, green, blue : UDINT;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF pSharedStrip = 0 OR LedCount = 0 THEN
+	RETURN;
+END_IF
+
+IF Brightness = 1.0 THEN
+	RETURN;
+END_IF
+
+scale := Brightness;
+
+FOR i := 0 TO LedCount - 1 DO
+	pPixel := pSharedStrip + ((StripOffset + i) * SIZEOF(U_Pixel));
+
+	// Extract R, G, B from 0xWWBBGGRR
+	red   :=  pPixel^.Element         AND 16#FF;
+	green := SHR(pPixel^.Element,  8) AND 16#FF;
+	blue  := SHR(pPixel^.Element, 16) AND 16#FF;
+	// W = SHR(pPixel^.Element, 24) AND 16#FF — passed through unchanged
+
+	red   := REAL_TO_UDINT(MIN(UDINT_TO_REAL(red)   * scale, 255.0));
+	green := REAL_TO_UDINT(MIN(UDINT_TO_REAL(green)  * scale, 255.0));
+	blue  := REAL_TO_UDINT(MIN(UDINT_TO_REAL(blue)   * scale, 255.0));
+
+	// Repack: preserve W, replace R/G/B
+	pPixel^.Element :=
+		(pPixel^.Element AND 16#FF000000)
+		OR SHL(blue,  16)
+		OR SHL(green,  8)
+		OR  red;
+END_FOR
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

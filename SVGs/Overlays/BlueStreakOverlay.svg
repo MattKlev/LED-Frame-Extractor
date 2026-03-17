@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 60" width="600" height="60">
+  <!-- LED count is set by the width attribute. The tool rescales automatically on load. -->
+  <!-- Animated white/cyan streak overlay — NO background fill so pixels not
+       covered by the streak carry alpha=0. In multi-layer LERP compositing the
+       zero-alpha pixels contribute nothing and the base layer shows through. -->
+  <defs>
+    <linearGradient id="streak" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#000080" stop-opacity="0"/>
+      <stop offset="15%"  stop-color="#0044ff" stop-opacity="0.6"/>
+      <stop offset="28%"  stop-color="#00aaff" stop-opacity="1"/>
+      <stop offset="35%"  stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="65%"  stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="72%"  stop-color="#00aaff" stop-opacity="1"/>
+      <stop offset="85%"  stop-color="#0044ff" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#000080" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Streak is 10% of 600 = 60px wide; starts just off left, ends just off right -->
+  <rect x="-60" y="0" width="10%" height="100%" fill="url(#streak)">
+    <animateTransform attributeName="transform" type="translate"
+      from="0 0" to="660 0" dur="3s" repeatCount="indefinite"/>
+  </rect>
+
+</svg>

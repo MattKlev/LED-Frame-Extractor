@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 60" width="600" height="60">
+  <!-- LED count is set by the width attribute. The tool rescales automatically on load. -->
+  <!--
+    ColorTest: cycles the entire strip through 5 solid colors in sequence.
+    Useful for verifying that R, G, B, W, and off all drive correctly on the hardware.
+
+    How the animation works
+    ───────────────────────
+    calcMode="discrete" means the fill snaps instantly between values — no blending.
+    Each value/keyTime pair describes a hard cut at a specific point in the cycle.
+
+    dur="5s" — the full cycle is 5 seconds long, then it loops.
+
+    The keyTimes and values lists must have the same number of entries.
+    keyTimes are fractions of dur (0.0 = start, 1.0 = end).
+
+    To hold a color for a whole period, each color appears TWICE:
+      - First entry:  the keyTime where this color snaps ON
+      - Second entry: the same color repeated at the keyTime where the NEXT color snaps on
+                      (so the color holds right up until the instant it changes)
+
+    Timeline (dur = 5s):
+      0.0 × 5s =  0.0s  → RED   snaps on
+      0.2 × 5s =  1.0s  → BLUE  snaps on   (RED held for 1s)
+      0.4 × 5s =  2.0s  → GREEN snaps on   (BLUE held for 1s)
+      0.6 × 5s =  3.0s  → WHITE snaps on   (GREEN held for 1s)
+      0.8 × 5s =  4.0s  → BLACK snaps on   (WHITE held for 1s)
+      0.999× 5s = 4.995s → RED   pre-loaded (BLACK held for ~1s, then loop back to 0.0)
+  -->
+
+  <!-- Full-strip rectangle — fills the entire 600×60 viewBox -->
+  <rect x="0" y="0" width="100%" height="100%">
+
+    <!--
+      animate: changes the "fill" attribute of the parent <rect> over time.
+
+      values     — the color at each keyframe (semicolon-separated)
+      keyTimes   — when each keyframe occurs, as a fraction of dur (0–1)
+      dur        — total cycle length before looping
+      repeatCount="indefinite" — loops forever
+      calcMode="discrete" — no interpolation; color snaps instantly at each keyTime
+    -->
+    <animate attributeName="fill"
+      values="   #ff0000; #ff0000;
+                 #0000ff; #0000ff;
+                 #00ff00; #00ff00;
+                 #ffffff; #ffffff;
+                 #000000; #000000;
+                 #ff0000"
+      keyTimes=" 0;    0.2;
+                 0.2;  0.4;
+                 0.4;  0.6;
+                 0.6;  0.8;
+                 0.8;  0.999;
+                 1"
+      dur="5s"
+      repeatCount="indefinite"
+      calcMode="discrete"/>
+
+  </rect>
+</svg>

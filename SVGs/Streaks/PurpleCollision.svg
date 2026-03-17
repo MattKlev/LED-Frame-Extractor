@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 60" width="600" height="60" style="background:#000">
+  <!-- LED count is set by the width attribute. The tool rescales automatically on load. -->
+  <!--
+    PurpleCollision: two purple pings launch from opposite ends, meet at center (x=300),
+    and "explode" — a white core blasts outward into purple fading to black.
+
+    Timing math (T=2.4s):
+      Ping rects are 60px wide, centered at x=0 in local space (x=-30..+30).
+      Ping A translate: from="-30 0" to="630 0"  → center travels -30 → 630, midpoint = 300 at t=1.2s ✓
+      Ping B translate: from="630 0" to="-30 0"  → center travels  630 → -30, midpoint = 300 at t=1.2s ✓
+
+    Explosion peaks at keyTime=0.5 of a 2.4s animation starting at begin="0s"
+      → peak at t = 0.5 * 2.4 = 1.2s ✓
+
+    Explosion uses matrix animateTransform to scale from center x=300:
+      matrix(s, 0, 0, 1, 300*(1-s), 0)
+      s=0.001 → nearly invisible pinpoint at center
+      s=1     → full 600px width
+      s=1.4   → overshot (purple wings extend past strip edges — clipped)
+  -->
+  <defs>
+    <linearGradient id="ping-a" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#220022" stop-opacity="0"/>
+      <stop offset="30%"  stop-color="#aa00dd" stop-opacity="0.4"/>
+      <stop offset="50%"  stop-color="#ee88ff" stop-opacity="1"/>
+      <stop offset="70%"  stop-color="#aa00dd" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#220022" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ping-b" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#220022" stop-opacity="0"/>
+      <stop offset="30%"  stop-color="#7700bb" stop-opacity="0.4"/>
+      <stop offset="50%"  stop-color="#cc55ff" stop-opacity="1"/>
+      <stop offset="70%"  stop-color="#7700bb" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#220022" stop-opacity="0"/>
+    </linearGradient>
+
+    <!--
+      Explosion: white hot center → purple → transparent at edges.
+      Defined over full 600px; scaleX expands it outward from x=300.
+    -->
+    <linearGradient id="explosion" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#000000" stop-opacity="0"/>
+      <stop offset="18%"  stop-color="#220033" stop-opacity="0.4"/>
+      <stop offset="36%"  stop-color="#9900ff" stop-opacity="0.9"/>
+      <stop offset="45%"  stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="50%"  stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="55%"  stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="64%"  stop-color="#9900ff" stop-opacity="0.9"/>
+      <stop offset="82%"  stop-color="#220033" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </linearGradient>
+
+    <clipPath id="clip">
+      <rect x="0" y="0" width="600" height="60"/>
+    </clipPath>
+  </defs>
+
+  <rect x="0" y="0" width="600" height="60" fill="#000"/>
+
+  <!-- Ping A: center travels from x=-30 to x=630 (enters left, exits right) -->
+  <g clip-path="url(#clip)">
+    <rect x="-30" y="0" width="60" height="60" fill="url(#ping-a)">
+      <animateTransform attributeName="transform" type="translate"
+        from="-30 0" to="630 0"
+        dur="2.4s" repeatCount="indefinite"/>
+      <!-- Vanish at collision moment (t=1.2s = keyTime=0.5), stay gone until next cycle -->
+      <animate attributeName="opacity"
+        values="1; 1; 0; 0"
+        keyTimes="0; 0.48; 0.50; 1"
+        dur="2.4s" begin="0s" repeatCount="indefinite" calcMode="discrete"/>
+    </rect>
+  </g>
+
+  <!-- Ping B: center travels from x=630 to x=-30 (enters right, exits left) -->
+  <g clip-path="url(#clip)">
+    <rect x="-30" y="0" width="60" height="60" fill="url(#ping-b)">
+      <animateTransform attributeName="transform" type="translate"
+        from="630 0" to="-30 0"
+        dur="2.4s" repeatCount="indefinite"/>
+      <!-- Vanish at collision moment (t=1.2s = keyTime=0.5), stay gone until next cycle -->
+      <animate attributeName="opacity"
+        values="1; 1; 0; 0"
+        keyTimes="0; 0.48; 0.50; 1"
+        dur="2.4s" begin="0s" repeatCount="indefinite" calcMode="discrete"/>
+    </rect>
+  </g>
+
+  <!--
+    Explosion burst centered at x=300, peaks at t=1.2s (keyTime=0.5 of 2.4s, begin=0s).
+    matrix(s, 0, 0, 1, 300*(1-s), 0) scales the 600px rect from its center outward.
+  -->
+  <g clip-path="url(#clip)" style="mix-blend-mode:lighten">
+    <rect x="0" y="0" width="600" height="60" fill="url(#explosion)">
+
+      <!-- Expand from center pinpoint → full width → overshoot → collapse -->
+      <animateTransform attributeName="transform" type="matrix"
+        values="0.001 0 0 1 299.7 0;
+                0.001 0 0 1 299.7 0;
+                1     0 0 1 0     0;
+                1.4   0 0 1 -120  0;
+                0.001 0 0 1 299.7 0;
+                0.001 0 0 1 299.7 0"
+        keyTimes="0; 0.46; 0.50; 0.57; 0.68; 1"
+        dur="2.4s"
+        begin="0s"
+        repeatCount="indefinite"
+        calcMode="spline"
+        keySplines="0 0 1 1; 0.05 0 0.3 1; 0.3 0 0.7 1; 0.5 0 0.9 1; 0 0 1 1"/>
+
+      <!-- Opacity: dark → bright flash → purple afterglow → gone -->
+      <animate attributeName="opacity"
+        values="0;   0;   1;   0.6; 0;   0"
+        keyTimes="0; 0.46; 0.50; 0.57; 0.68; 1"
+        dur="2.4s"
+        begin="0s"
+        repeatCount="indefinite"
+        calcMode="spline"
+        keySplines="0 0 1 1; 0.05 0 0.5 1; 0.3 0 0.7 1; 0.3 0 0.9 1; 0 0 1 1"/>
+    </rect>
+  </g>
+
+</svg>

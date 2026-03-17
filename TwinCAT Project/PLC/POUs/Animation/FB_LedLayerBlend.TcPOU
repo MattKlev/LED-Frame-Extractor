@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_LedLayerBlend" Id="{b2c3d4e5-0003-0003-0003-000000000003}" SpecialFunc="None">
+    <Declaration><![CDATA[// Per-pixel alpha-aware LERP blend of two LED animation layers.
+// Takes references to the loader and player for each layer and resolves the
+// current frame pointer internally — no pointer arithmetic required in the caller.
+//
+// OpacityA / OpacityB: per-layer opacity [0.0 .. 1.0].
+//
+// Blend formula (per pixel):
+//   effB = OpacityB * max(rB, gB, bB, wB) / 255   <- pixel-level alpha derived from brightness
+//   out  = A * (1 - effB) + B * OpacityB
+//
+// When layer B pixel is black (all channels = 0), effB = 0 and layer A shows
+// through at full OpacityA — matching the transparent-pixel behaviour of the
+// SVG overlay (alpha=0 off-streak pixels).
+//
+// All four channels (R, G, B, W) are processed independently.
+FUNCTION_BLOCK FB_LedLayerBlend
+VAR_INPUT
+	// Layer A — loader and player references
+	fbLoaderA : REFERENCE TO FB_LedFileLoader;
+	fbPlayerA : REFERENCE TO FB_LedPlayer;
+
+	// Layer B — loader and player references
+	fbLoaderB : REFERENCE TO FB_LedFileLoader;
+	fbPlayerB : REFERENCE TO FB_LedPlayer;
+
+	// Per-layer opacity: 0.0 = invisible, 1.0 = fully opaque.
+	OpacityA : REAL := 1.0;
+	OpacityB : REAL := 1.0;
+
+	// Destination: shared strip pointer and offset (same convention as FB_LedPlayer).
+	pSharedStrip : POINTER TO U_Pixel;
+	StripOffset  : UDINT;
+END_VAR
+VAR
+	i        : UDINT;
+	opA, opB : REAL;
+	pA, pB   : POINTER TO U_Pixel;
+
+	rA, gA, bA, wA : REAL;
+	rB, gB, bB, wB : REAL;
+	effB           : REAL;
+	rOut, gOut, bOut, wOut : REAL;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF NOT fbLoaderA.bDone OR NOT fbLoaderB.bDone THEN
+	RETURN;
+END_IF
+
+IF pSharedStrip = 0 OR fbLoaderA.LedCount = 0 THEN
+	RETURN;
+END_IF
+
+// Resolve current-frame pointers from loader + player
+pA := fbLoaderA.pFrames + fbPlayerA.CurrentFrame * fbLoaderA.LedCount * SIZEOF(U_Pixel);
+pB := fbLoaderB.pFrames + fbPlayerB.CurrentFrame * fbLoaderB.LedCount * SIZEOF(U_Pixel);
+
+opA := MIN(1.0, MAX(0.0, OpacityA));
+opB := MIN(1.0, MAX(0.0, OpacityB));
+
+FOR i := 0 TO fbLoaderA.LedCount - 1 DO
+	// Unpack layer A pixel (0xWWBBGGRR) and scale by OpacityA
+	rA := UDINT_TO_REAL( pA[i].Element         AND 16#FF) * opA;
+	gA := UDINT_TO_REAL(SHR(pA[i].Element,  8) AND 16#FF) * opA;
+	bA := UDINT_TO_REAL(SHR(pA[i].Element, 16) AND 16#FF) * opA;
+	wA := UDINT_TO_REAL(SHR(pA[i].Element, 24) AND 16#FF) * opA;
+
+	// Unpack layer B pixel (raw values, before opacity scaling)
+	rB := UDINT_TO_REAL( pB[i].Element         AND 16#FF);
+	gB := UDINT_TO_REAL(SHR(pB[i].Element,  8) AND 16#FF);
+	bB := UDINT_TO_REAL(SHR(pB[i].Element, 16) AND 16#FF);
+	wB := UDINT_TO_REAL(SHR(pB[i].Element, 24) AND 16#FF);
+
+	// Per-pixel effective alpha: OpacityB scaled by the pixel's own brightness.
+	// If B pixel is black (transparent off-streak), effB = 0 and A shows through.
+	effB := opB * MAX(MAX(rB, gB), MAX(bB, wB)) / 255.0;
+
+	// Alpha-composite: out = A * (1 - effB) + B * opB
+	rOut := rA * (1.0 - effB) + rB * opB;
+	gOut := gA * (1.0 - effB) + gB * opB;
+	bOut := bA * (1.0 - effB) + bB * opB;
+	wOut := wA * (1.0 - effB) + wB * opB;
+
+	// Clamp to [0, 255] and repack as 0xWWBBGGRR
+	pSharedStrip[StripOffset + i].Element :=
+		  SHL(REAL_TO_UDINT(MIN(255.0, MAX(0.0, wOut))), 24)
+		OR SHL(REAL_TO_UDINT(MIN(255.0, MAX(0.0, bOut))), 16)
+		OR SHL(REAL_TO_UDINT(MIN(255.0, MAX(0.0, gOut))),  8)
+		OR     REAL_TO_UDINT(MIN(255.0, MAX(0.0, rOut)));
+END_FOR
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

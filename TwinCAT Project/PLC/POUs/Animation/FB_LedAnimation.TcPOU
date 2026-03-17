@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_LedAnimation" Id="{a1b2c3d4-0004-0004-0004-000000000004}" SpecialFunc="None">
+    <Declaration><![CDATA[// Composes file loading, frame playback, and brightness scaling into a single callable unit.
+// Multiple instances can target different offsets on the same strip pointer.
+// The caller owns the driver instance and must call TrySend() and CyclicCall().
+FUNCTION_BLOCK FB_LedAnimation
+VAR_INPUT
+	// Full path to the JSON animation file deployed to the TwinCAT boot folder.
+	FilePath     : STRING(255);
+
+	// Pointer to element [0] of the shared strip buffer.
+	pSharedStrip : POINTER TO U_Pixel;
+
+	// Zero-based LED index where this animation's section begins.
+	StripOffset  : UDINT;
+
+	// Playback speed multiplier. 1.0 = native fps, 0.0 = frozen, 2.0 = double speed.
+	Speed        : REAL := 1.0;
+
+	// Brightness multiplier. 1.0 = no change, 0.0 = off. Channels clamp at 255.
+	Brightness   : REAL := 1.0;
+END_VAR
+VAR_OUTPUT
+	// TRUE once the JSON file is fully loaded and playback has begun.
+	bReady   : BOOL;
+
+	// TRUE if the file could not be loaded or parsed.
+	bError   : BOOL;
+
+	// Number of LEDs declared in the JSON file (0 until bReady is TRUE).
+	LedCount : UDINT;
+END_VAR
+VAR
+	fbLoader     : FB_LedFileLoader;
+	fbPlayer     : FB_LedPlayer;
+	fbBrightness : FB_LedBrightness;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Drive the file loader every cycle — it latches internally once done.
+fbLoader(Execute := TRUE, FilePath := FilePath);
+
+bReady   := fbLoader.bDone;
+bError   := fbLoader.bError;
+LedCount := fbLoader.LedCount;
+
+// Play and apply brightness once loaded.
+IF fbLoader.bDone THEN
+	fbPlayer(
+		Enable       := TRUE,
+		pSharedStrip := pSharedStrip,
+		StripOffset  := StripOffset,
+		pFrames      := fbLoader.pFrames,
+		LedCount     := fbLoader.LedCount,
+		FrameCount   := fbLoader.FrameCount,
+		Fps          := fbLoader.Fps,
+		Speed        := Speed);
+
+	fbBrightness(
+		pSharedStrip := pSharedStrip,
+		StripOffset  := StripOffset,
+		LedCount     := fbLoader.LedCount,
+		Brightness   := Brightness);
+END_IF
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,49 @@
+<?xml version="1.0"?>
+<TcSmItem xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.beckhoff.com/schemas/2012/07/TcSmProject" TcSmVersion="1.0" TcVersion="3.1.4026.20" ClassName="CTComPlcObjDef">
+	<Instance Id="#x08502000" TcSmClass="TComPlcObjDef" KeepUnrestoredLinks="2" XtvPath="PLC\PLC Instance.xtv" TmcPath="PLC\PLC.tmc">
+		<Name>__FILENAME__</Name>
+		<CLSID ClassFactory="TcPlc30">{08500001-0000-0000-F000-000000000064}</CLSID>
+		<Contexts>
+			<Context>
+				<Id>0</Id>
+				<Name>PlcTask</Name>
+				<ManualConfig>
+					<OTCID>#x02010030</OTCID>
+				</ManualConfig>
+				<Priority>20</Priority>
+				<CycleTime>500000</CycleTime>
+			</Context>
+		</Contexts>
+		<TaskPouOids>
+			<TaskPouOid Prio="20" OTCID="#x08502001"/>
+		</TaskPouOids>
+	</Instance>
+	<Mappings>
+		<OwnerA>
+			<OwnerB Name="TIID^Device 1 (EtherCAT)^Term 1 (EK1200)^Term 2 (EL2574)">
+				<Link VarA="PlcTask Inputs^GVL.Ch1EL2574.pdo.In^Busy" VarB="SlotGroup 1 (Slot 1, 2) (1xASYNC)^Status Channel 1^Status^Busy"/>
+				<Link VarA="PlcTask Inputs^GVL.Ch1EL2574.pdo.In^CommandAck" VarB="SlotGroup 1 (Slot 1, 2) (1xASYNC)^Status Channel 1^Status^Command Acknowledge"/>
+				<Link VarA="PlcTask Inputs^GVL.Ch1EL2574.pdo.In^CommandReject" VarB="SlotGroup 1 (Slot 1, 2) (1xASYNC)^Status Channel 1^Status^Command Reject"/>
+				<Link VarA="PlcTask Inputs^GVL.Ch1EL2574.pdo.In^Error" VarB="SlotGroup 1 (Slot 1, 2) (1xASYNC)^Status Channel 1^Status^Error"/>
+				<Link VarA="PlcTask Inputs^GVL.Ch1EL2574.pdo.In^InputCycleCounter" VarB="SlotGroup 1 (Slot 1, 2) (1xASYNC)^Status Channel 1^Status^Input Cycle Counter" Size="2"/>
+				<Link VarA="PlcTask Inputs^GVL.Ch1EL2574.pdo.In^SendAck" VarB="SlotGroup 1 (Slot 1, 2) (1xASYNC)^Status Channel 1^Status^Send Acknowledge"/>
+				<Link VarA="PlcTask Inputs^GVL.Ch1EL2574.pdo.In^Transmit" VarB="SlotGroup 1 (Slot 1, 2) (1xASYNC)^Status Channel 1^Status^Transmit"/>
+				<Link VarA="PlcTask Inputs^GVL.Ch1EL2574.pdo.In^UpdateAck" VarB="SlotGroup 1 (Slot 1, 2) (1xASYNC)^Status Channel 1^Status^Update Acknowledge"/>
+				<Link VarA="PlcTask Inputs^GVL.Ch1EL2574.pdo.In^Warning" VarB="SlotGroup 1 (Slot 1, 2) (1xASYNC)^Status Channel 1^Status^Warning"/>
+				<Link VarA="PlcTask Outputs^GVL.Ch1EL2574.pdo.Out^Execute" VarB="SlotGroup 1 (Slot 1, 2) (1xASYNC)^Extended Channel 1^Extended Control^Execute"/>
+				<Link VarA="PlcTask Outputs^GVL.Ch1EL2574.pdo.Out^Index" VarB="SlotGroup 1 (Slot 1, 2) (1xASYNC)^Extended Channel 1^Extended Control^Index"/>
+				<Link VarA="PlcTask Outputs^GVL.Ch1EL2574.pdo.Out^Segment[0]" VarB="SlotGroup 1 (Slot 1, 2) (1xASYNC)^Extended Channel 1^Extended Control^Segment^Element 0"/>
+				<Link VarA="PlcTask Outputs^GVL.Ch1EL2574.pdo.Out^Segment[1]" VarB="SlotGroup 1 (Slot 1, 2) (1xASYNC)^Extended Channel 1^Extended Control^Segment^Element 1"/>
+				<Link VarA="PlcTask Outputs^GVL.Ch1EL2574.pdo.Out^Segment[2]" VarB="SlotGroup 1 (Slot 1, 2) (1xASYNC)^Extended Channel 1^Extended Control^Segment^Element 2"/>
+				<Link VarA="PlcTask Outputs^GVL.Ch1EL2574.pdo.Out^Segment[3]" VarB="SlotGroup 1 (Slot 1, 2) (1xASYNC)^Extended Channel 1^Extended Control^Segment^Element 3"/>
+				<Link VarA="PlcTask Outputs^GVL.Ch1EL2574.pdo.Out^Segment[4]" VarB="SlotGroup 1 (Slot 1, 2) (1xASYNC)^Extended Channel 1^Extended Control^Segment^Element 4"/>
+				<Link VarA="PlcTask Outputs^GVL.Ch1EL2574.pdo.Out^Segment[5]" VarB="SlotGroup 1 (Slot 1, 2) (1xASYNC)^Extended Channel 1^Extended Control^Segment^Element 5"/>
+				<Link VarA="PlcTask Outputs^GVL.Ch1EL2574.pdo.Out^Segment[6]" VarB="SlotGroup 1 (Slot 1, 2) (1xASYNC)^Extended Channel 1^Extended Control^Segment^Element 6"/>
+				<Link VarA="PlcTask Outputs^GVL.Ch1EL2574.pdo.Out^Segment[7]" VarB="SlotGroup 1 (Slot 1, 2) (1xASYNC)^Extended Channel 1^Extended Control^Segment^Element 7"/>
+				<Link VarA="PlcTask Outputs^GVL.Ch1EL2574.pdo.Out^Send" VarB="SlotGroup 1 (Slot 1, 2) (1xASYNC)^Extended Channel 1^Extended Control^Send"/>
+				<Link VarA="PlcTask Outputs^GVL.Ch1EL2574.pdo.Out^Update" VarB="SlotGroup 1 (Slot 1, 2) (1xASYNC)^Extended Channel 1^Extended Control^Update"/>
+				<Link VarA="PlcTask Outputs^GVL.Ch1EL2574.pdo.Out^Write" VarB="SlotGroup 1 (Slot 1, 2) (1xASYNC)^Extended Channel 1^Extended Control^Write"/>
+			</OwnerB>
+		</OwnerA>
+	</Mappings>
+</TcSmItem>

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 60" width="600" height="60" style="background:#000">
+  <!-- LED count is set by the width attribute. The tool rescales automatically on load. -->
+  <!--
+    LavaFlow: a molten lava palette (deep red → orange → yellow-white core) scrolling
+    slowly left with a gentle brightness pulse, evoking slowly moving molten rock.
+    The gradient has irregular "hot spot" stops to break up the uniformity.
+    Scroll period: 4s (slow), pulse: 3s (slightly async for organic feel).
+  -->
+  <defs>
+    <linearGradient id="lava" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#1a0000"/>
+      <stop offset="10%"  stop-color="#550800"/>
+      <stop offset="25%"  stop-color="#cc2200"/>
+      <stop offset="35%"  stop-color="#ff5500"/>
+      <stop offset="42%"  stop-color="#ff8800"/>
+      <stop offset="50%"  stop-color="#ffee88"/>
+      <stop offset="58%"  stop-color="#ff8800"/>
+      <stop offset="65%"  stop-color="#ff4400"/>
+      <stop offset="78%"  stop-color="#aa1500"/>
+      <stop offset="90%"  stop-color="#440600"/>
+      <stop offset="100%" stop-color="#1a0000"/>
+    </linearGradient>
+    <clipPath id="clip">
+      <rect x="0" y="0" width="600" height="60"/>
+    </clipPath>
+  </defs>
+
+  <rect x="0" y="0" width="600" height="60" fill="#0a0000"/>
+
+  <g clip-path="url(#clip)">
+    <!-- Brightness pulse wrapper -->
+    <g>
+      <animate attributeName="opacity"
+        values="0.55; 1; 0.55"
+        dur="3s"
+        repeatCount="indefinite"
+        calcMode="spline"
+        keySplines="0.4 0 0.6 1; 0.4 0 0.6 1"/>
+
+      <!-- Two copies scroll left seamlessly -->
+      <g>
+        <animateTransform attributeName="transform" type="translate"
+          from="0 0" to="-600 0"
+          dur="4s" repeatCount="indefinite"/>
+        <rect x="0"   y="0" width="600" height="60" fill="url(#lava)"/>
+        <rect x="600" y="0" width="600" height="60" fill="url(#lava)"/>
+      </g>
+    </g>
+  </g>
+</svg>

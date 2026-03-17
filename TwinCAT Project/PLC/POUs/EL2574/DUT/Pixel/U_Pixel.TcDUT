@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="U_Pixel" Id="{e33ee02a-b9b5-4d08-9294-c59ec9b40573}">
+    <Declaration><![CDATA[{attribute 'pack_mode' := '0'}
+TYPE U_Pixel :
+UNION
+	Element :UDINT;
+	Colors	:ST_Colors;
+END_UNION
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

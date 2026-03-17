@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 60" width="600" height="60" style="background:#000">
+  <!-- LED count is set by the width attribute. The tool rescales automatically on load. -->
+  <!--
+    GlowingOrangeScrollDual: two hot spots scroll in opposite directions.
+    - Spot A (orange+white core): scrolls left at 5s period; brightness pulse at 2.5s
+    - Spot B (pure white hot spot): scrolls right at 2.5s period (2× faster than orange)
+    Total animation cycle: LCM(5s, 2.5s) = 5s
+    Both use the two-copy seamless wrap technique. The white spot is composited with
+    screen-like additive blending (lighten) so it brightens the orange wherever it overlaps.
+    A brightness pulse on the orange layer makes the glow breathe.
+  -->
+  <defs>
+    <!-- Orange scroll gradient (tileable, symmetric) -->
+    <linearGradient id="go-grad" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#ff4400" stop-opacity="1"/>
+      <stop offset="40%"  stop-color="#ff7700" stop-opacity="1"/>
+      <stop offset="50%"  stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="60%"  stop-color="#ff7700" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#ff4400" stop-opacity="1"/>
+    </linearGradient>
+
+    <!-- White hot spot gradient (tileable, symmetric) — narrow bright peak -->
+    <linearGradient id="white-grad" x1="0%" x2="100%" y1="0%" y2="0%">
+      <stop offset="0%"   stop-color="#000000" stop-opacity="1"/>
+      <stop offset="35%"  stop-color="#000000" stop-opacity="1"/>
+      <stop offset="45%"  stop-color="#000000" stop-opacity="1"/>
+      <stop offset="50%"  stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="55%"  stop-color="#000000" stop-opacity="1"/>
+      <stop offset="65%"  stop-color="#000000" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="1"/>
+    </linearGradient>
+
+    <!-- Clip to the visible 600×60 viewport -->
+    <clipPath id="viewport-clip">
+      <rect x="0" y="0" width="600" height="60"/>
+    </clipPath>
+    <clipPath id="viewport-clip2">
+      <rect x="0" y="0" width="600" height="60"/>
+    </clipPath>
+  </defs>
+  
+
+  <!-- Black background -->
+  <rect x="0" y="0" width="600" height="60" fill="#000"/>
+
+  <!-- LAYER 1: Orange spot scrolling LEFT (same direction as original) -->
+  <g clip-path="url(#viewport-clip)">
+    <!-- Brightness pulse -->
+    <g>
+      <animate attributeName="opacity"
+        values="0.4; 1; 0.4"
+        dur="2.5s"
+        repeatCount="indefinite"
+        calcMode="spline"
+        keySplines="0.4 0 0.6 1; 0.4 0 0.6 1"/>
+
+      <!-- Two copies scroll left: 0 → -600 over 3s -->
+      <g>
+        <animateTransform attributeName="transform" type="translate"
+          from="0 0" to="-600 0"
+          dur="5s" repeatCount="indefinite"/>
+        <rect x="0"   y="0" width="600" height="60" fill="url(#go-grad)"/>
+        <rect x="599" y="0" width="600" height="60" fill="url(#go-grad)"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- LAYER 2: White hot spot scrolling RIGHT (opposite direction, slightly faster) -->
+  <!-- Uses lighten blend mode so it only adds brightness on top of the orange -->
+  <g clip-path="url(#viewport-clip2)" style="mix-blend-mode:lighten">
+    <!-- Two copies scroll right: 0 → +600 over 2.3s -->
+    <g>
+      <animateTransform attributeName="transform" type="translate"
+        from="0 0" to="600 0"
+        dur="2.5s" repeatCount="indefinite"/>
+      <!-- Copy 1: x=0..600 -->
+      <rect x="0"    y="0" width="600" height="60" fill="url(#white-grad)"/>
+      <!-- Copy 2: x=-600..0 — enters from left as copy 1 exits right -->
+      <rect x="-600" y="0" width="600" height="60" fill="url(#white-grad)"/>
+    </g>
+  </g>
+
+</svg>
